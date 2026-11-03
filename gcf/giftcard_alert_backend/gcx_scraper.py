@@ -93,13 +93,16 @@ def parse_html_discounts(html: str) -> list[dict]:
     
     # 1. Target all individual gift card rows using a partial CSS class match
     # (Using lambda allows us to bypass the volatile trailing random hashes)
-    rows = soup.find_all("div", class_=lambda x: x and "grouped-listing_listingRow" in x)
+    # Match on the stable part of the CSS-module class names: GCX's rebuild (Nov 2026) changed
+    # "grouped-listing_listingRow__..." to "_listingRow_f01af_17"; "listingRow_" matches both
+    # and not the separate "_listingRowMobile_" rows.
+    rows = soup.find_all("div", class_=lambda x: x and "listingRow_" in x)
     
     for item in rows:
         try:
             # 2. Extract values based on sequential order and specific classes
-            value_divs = item.find_all("div", class_=lambda x: x and "grouped-listing_value" in x)
-            disc_div = item.find("div", class_=lambda x: x and "grouped-listing_discount" in x)
+            value_divs = item.find_all("div", class_=lambda x: x and "value_" in x)
+            disc_div = item.find("div", class_=lambda x: x and "discount_" in x)
             
             # Ensure we found all required fields before unpacking
             if len(value_divs) >= 2 and disc_div:
