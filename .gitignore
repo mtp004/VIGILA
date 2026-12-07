@@ -9,9 +9,9 @@ pnpm-debug.log*
 dist/
 
 # Firebase local files
+src/firebase.ts
 .firebase/
 *.cache
-/src/firebase.ts
 
 # Local env files (don’t commit secrets!)
 .env

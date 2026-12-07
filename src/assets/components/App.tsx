@@ -2,12 +2,14 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import LoginPage from './LoginPage'
 import ProtectedRoute from './ProtectedRoute'
+import AdminProtectedRoute from './admin/AdminProtectedRoute'
 
 // Loaded after sign-in, so the login page doesn't download Firestore or the dashboard
 const Dashboard = lazy(() => import('./Dashboard'))
 const StockAlertPage = lazy(() => import('./StockAlertPage'))
 const GiftcardAlertPage = lazy(() => import('./GiftcardAlertPage'))
 const SettingsPage = lazy(() => import('./SettingsPage'))
+const AdminLayout = lazy(() => import('./admin/AdminLayout'))
 
 const loading = (
   <div className="d-flex justify-content-center align-items-center min-vh-100">
@@ -19,6 +21,16 @@ const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/admin',
+    element: (
+      <AdminProtectedRoute>
+        <Suspense fallback={loading}>
+          <AdminLayout />
+        </Suspense>
+      </AdminProtectedRoute>
+    ),
   },
   {
     path: '/dashboard',

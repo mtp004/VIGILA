@@ -2,28 +2,35 @@ import { useState, useEffect } from 'react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from '../../firebase';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import type { Location } from 'react-router-dom';
+
+type LoginState = { from?: Location; message?: string } | null
 
 const LoginPage = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const state = location.state as LoginState;
+  const destination = state?.from?.pathname ?? '/dashboard';
+  const message = state?.message ?? null;
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(message ?? '');
   const [checkingAuth, setCheckingAuth] = useState(true);
-
-  const navigate = useNavigate();
-
   // redirect if logged in
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user?.emailVerified) {
-        navigate('/dashboard');
+      if (user?.emailVerified && !message) {
+        navigate(destination, { replace: true });
       }
       setCheckingAuth(false);
     });
     return () => unsubscribe();
-  }, [navigate]);
+  }, [navigate, destination, message]);
 
 
   const handleSubmit = async () => {
@@ -35,6 +42,8 @@ const LoginPage = () => {
             if (!userCredential.user.emailVerified) {
                 await auth.signOut();
                 setError("Please verify your email before signing in (Note: email might be sent to your SPAM folder)");
+            } else {
+              navigate(destination, { replace: true });
             }
         } else {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -62,10 +71,10 @@ const LoginPage = () => {
       <div className="shadow p-5 rounded bg-white" style={{ width: '100%', maxWidth: '450px' }}>
         
         {/* Header */}
-        <div className="text-center mb-4">
-          <h2 className="h3 fw-bold text-primary mb-2">VIGILA</h2>
-          <p className="text-muted mb-0">
-            {isLogin ? 'Sign in to your account' : 'Create your account'}
+        <div className="text-center">
+          <img src="/vigila.svg" alt="VIGILA" height={60} />
+          <p className="m-2">
+            {isLogin ? 'Sign in or create account' : 'Create your account'}
           </p>
         </div>
 
