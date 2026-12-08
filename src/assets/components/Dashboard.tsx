@@ -6,7 +6,7 @@ import { fetchUserVolumeSymbols, removeVolumeSymbol, type VolumeAlert } from '..
 import { fetchUserVolumeProfileSymbols, removeVolumeProfileSymbol, type VolumeProfileAlert } from '../APIs/VolumeProfileFirestore'
 import { fetchAlerts, deleteAlert, toggleAlert, fetchGiftcardPatience, saveGiftcardPatience, PENDING_AUTO_TRIGGER, type GiftCardAlert, type GiftcardPatience } from '../APIs/GiftcardFirestore'
 import 'bootstrap/dist/css/bootstrap.min.css'
-import 'bootstrap/dist/js/bootstrap.bundle.min.js'
+import 'bootstrap-icons/font/bootstrap-icons.css';
 
 export const GIFTCARD_ALERT_LIMIT = 11;
 
@@ -165,35 +165,70 @@ const Dashboard = () => {
 
   return (
     <div className="d-flex vh-100">
-      <div className="bg-dark text-white vh-100 p-3 d-flex flex-column" style={{ width: "200px" }}>
-        <div className="text-break">{user?.email}</div>
+      <div
+        className="bg-dark text-white vh-100 p-3 d-flex flex-column flex-shrink-0"
+        style={{ width: "175px" }}
+      >
+        {/* Brand */}
+        <div className="d-flex align-items-center gap-2 mb-3 px-1">
+          <img src="/vigila.svg" alt="" width={28} height={28} />
+          <span className="fw-bold" style={{ fontSize: 18, letterSpacing: 0.5 }}>VIGILA</span>
+        </div>
+
+        {/* Brand */}
         <hr className="bg-light my-2" />
+
+        {/* Navigation */}
         <ul className="nav flex-column mb-auto">
           <li className="nav-item">
             <NavLink to="stocks"
               className={({ isActive }) =>
-                `nav-link p-2 mb-2 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
-              }>Stocks</NavLink>
+                `nav-link p-1 mb-1 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
+              }>
+              <i className="bi bi-bar-chart-line me-1" aria-hidden="true" />
+              Stocks
+            </NavLink>
           </li>
           <li className="nav-item">
             <NavLink to="giftcards"
               className={({ isActive }) =>
-                `nav-link p-2 mb-2 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
-              }>Gift card alerts</NavLink>
+                `nav-link p-1 mb-1 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
+              }>
+              <i className="bi bi-percent me-1" aria-hidden="true" />
+              Giftcard Alert
+            </NavLink>
           </li>
           <li className="nav-item">
             <NavLink to="settings"
               className={({ isActive }) =>
-                `nav-link p-2 mb-2 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
-              }>Settings</NavLink>
+                `nav-link p-1 mb-1 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
+              }>
+              <i className="bi bi-gear me-1" aria-hidden="true" />
+              Settings
+            </NavLink>
           </li>
         </ul>
+
+        {/* Account */}
         <div className="mt-auto">
-          <button className="btn btn-danger w-100 mt-2" onClick={() => signOut(auth)}>Sign Out</button>
+          <hr className="bg-light my-2" />
+          <div className="d-flex align-items-center gap-2 mb-2 px-1">
+            <i className="bi bi-person-circle flex-shrink-0" style={{ fontSize: 24 }} aria-hidden="true" />
+            <div className="text-truncate" style={{ fontSize: 13, minWidth: 0 }} title={user?.email ?? ""}>
+              {user?.email}
+            </div>
+          </div>
+          <button
+            className="btn btn-outline-light btn-sm w-100"
+            onClick={() => signOut(auth)}
+          >
+            <i className="bi bi-box-arrow-left me-2" aria-hidden="true" />
+            Sign out
+          </button>
         </div>
       </div>
 
-      <div className="flex-grow-1">
+      <div className="flex-grow-1 overflow-auto" style={{ minWidth: 0 }}>
         {/* Pages load on first visit; the sidebar stays put meanwhile */}
         <Suspense fallback={null}>
           <Outlet context={{
