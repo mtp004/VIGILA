@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { type GiftCardAlert } from "../APIs/GiftcardFirestore";
-import CreateAlertModal from "./CreateGiftcardAlertModal";
+import CreateGiftcardAlertModal from "./createGiftcardAlert/CreateGiftcardAlertModal";
 import GiftcardAlertCard from "./GiftcardAlertCard";
 import { type DashboardOutletContext, GIFTCARD_ALERT_LIMIT } from "./Dashboard";
 
@@ -87,7 +87,7 @@ const GiftcardAlertPage = () => {
       </div>
 
       {showCreateModal && (
-        <CreateAlertModal
+        <CreateGiftcardAlertModal
           onAddSuccess={loadAlerts}
           editingAlert={editingAlert}
           onClose={() => { setShowCreateModal(false); setEditingAlert(null); }}

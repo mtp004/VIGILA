@@ -1,0 +1,102 @@
+import { type BrandMap } from "../../APIs/GiftcardFirestore";
+
+interface Step1Props {
+  brand: string;
+  query: string;
+  setQuery: (q: string) => void;
+  suggestions: BrandMap[];
+  loading: boolean;
+  error: string | null;
+  isFocused: boolean;
+  setIsFocused: (focused: boolean) => void;
+  onSelectBrand: (brand: BrandMap) => void;
+  onSelectCustom: (name: string) => void;
+}
+
+const Step1Brand = ({
+  brand, query, setQuery, suggestions, loading, error,
+  isFocused, setIsFocused, onSelectBrand, onSelectCustom,
+}: Step1Props) => {
+  const trimmed = query.trim();
+
+  return (
+    <div>
+      <p className="text-muted mb-3" style={{ fontSize: 14 }}>
+        Search for a brand, or use a custom name and paste the URLs yourself.
+      </p>
+
+      <div className="mb-3 position-relative">
+        <label className="form-label" style={{ fontSize: 13, fontWeight: 500 }}>
+          Brand name
+        </label>
+
+        {loading ? (
+          <div className="d-flex align-items-center gap-2 text-muted" style={{ fontSize: 14 }}>
+            <span className="spinner-border spinner-border-sm" role="status" />
+            Loading brands…
+          </div>
+        ) : (
+          <>
+            <input
+              type="text"
+              className="form-control"
+              placeholder="e.g. Nike, Amazon, Starbucks…"
+              value={query}
+              autoFocus
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+            />
+
+            {error && (
+              <div className="text-danger mt-1" style={{ fontSize: 12 }}>
+                Couldn't load the brand list ({error}). You can still enter a custom brand.
+              </div>
+            )}
+
+            {isFocused && trimmed && (
+              <div
+                className="list-group position-absolute w-100 mt-1"
+                style={{ zIndex: 1000, maxHeight: 170, overflowY: "auto" }}
+              >
+                <button
+                  type="button"
+                  className="list-group-item list-group-item-action"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onSelectCustom(trimmed);
+                  }}
+                >
+                  + Use "<strong>{trimmed}</strong>" <small className="text-muted">(custom)</small>
+                </button>
+
+                {suggestions.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className="list-group-item list-group-item-action"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onSelectBrand(b);
+                    }}
+                  >
+                    {b.displayName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {brand && (
+        <div style={{ fontSize: 13 }}>
+          Selected: <strong>{brand}</strong>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Step1Brand;

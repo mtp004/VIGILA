@@ -155,3 +155,28 @@ export const saveGiftcardPatience = async (patience: GiftcardPatience, alertIds:
     await commit(snap.docs.map((d) => d.id));
   }
 };
+
+//------------------------------------//
+//START - GIFTCARD_CATALOG FUNCTIONS
+//------------------------------------//
+export interface BrandMap {
+  id: string;
+  displayName: string;
+  urls: {
+    gcx: string | null;
+    carddepot: string | null;
+    cardcash: string | null;
+  }
+}
+
+function brandMapRef() {
+  return collection(db, "giftcard_catalog");
+}
+
+export const fetchBrandMaps = async (): Promise<BrandMap[]> => {
+  const snap = await getDocs(brandMapRef());
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as BrandMap));
+}
+//------------------------------------//
+//END - GIFTCARD_CATALOG FUNCTIONS
+//------------------------------------//
