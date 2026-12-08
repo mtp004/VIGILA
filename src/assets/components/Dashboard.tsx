@@ -175,11 +175,10 @@ const Dashboard = () => {
           <span className="fw-bold" style={{ fontSize: 18, letterSpacing: 0.5 }}>VIGILA</span>
         </div>
 
-        {/* Brand */}
         <hr className="bg-light my-2" />
 
         {/* Navigation */}
-        <ul className="nav flex-column mb-auto">
+        <ul className="mb-4 nav flex-column">
           <li className="nav-item">
             <NavLink to="stocks"
               className={({ isActive }) =>
@@ -210,11 +209,11 @@ const Dashboard = () => {
         </ul>
 
         {/* Account */}
-        <div className="mt-auto">
+        <div>
           <hr className="bg-light my-2" />
           <div className="d-flex align-items-center gap-2 mb-2 px-1">
             <i className="bi bi-person-circle flex-shrink-0" style={{ fontSize: 24 }} aria-hidden="true" />
-            <div className="text-truncate" style={{ fontSize: 13, minWidth: 0 }} title={user?.email ?? ""}>
+            <div className="text-break" style={{ fontSize: 13, minWidth: 0 }}>
               {user?.email}
             </div>
           </div>
@@ -225,6 +224,11 @@ const Dashboard = () => {
             <i className="bi bi-box-arrow-left me-2" aria-hidden="true" />
             Sign out
           </button>
+        </div>
+
+        {/* Version — mt-auto pushes it to the bottom */}
+        <div className="mt-auto pt-3 text-center text-secondary" style={{ fontSize: 11 }}>
+          v{__APP_VERSION__}
         </div>
       </div>
 
