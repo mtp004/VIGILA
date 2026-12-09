@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { ReactNode } from 'react'; // Use type-only import
 import { onAuthStateChanged} from 'firebase/auth';
 import type {User} from 'firebase/auth';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate} from 'react-router-dom';
 import { auth } from '../../firebase'
 
 interface ProtectedRouteProps {
@@ -10,7 +10,6 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-   const location = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -30,7 +29,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
   
-  return user ? <>{children}</> : <Navigate to="/login" replace state={{ from: location }}/>;
+  return user ? <>{children}</> : <Navigate to="/login?redirect=dashboard"/>;
 };
 
 export default ProtectedRoute;

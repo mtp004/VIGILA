@@ -6,6 +6,7 @@ import PositionSizingModal from "./PositionSizingModal";
 import VolumeAlertCard from "./VolumeAlertCard";
 import VolumeProfileAlertCard from "./VolumeProfileAlertCard";
 import { type DashboardOutletContext } from "./Dashboard";
+import "bootstrap/dist/js/bootstrap.bundle.min.js"; 
 
 const StockAlertPage = () => {
   const {

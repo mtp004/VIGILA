@@ -2,17 +2,17 @@ import { useState, useEffect } from 'react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from '../../firebase';
-import { useNavigate, useLocation } from 'react-router-dom';
-import type { Location } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 
-type LoginState = { from?: Location; message?: string } | null
+type LoginState = {message?: string } | null
 
 const LoginPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const state = location.state as LoginState;
-  const destination = state?.from?.pathname ?? '/dashboard';
+  const destination: string = `/${searchParams.get("redirect") ?? "dashboard"}`;
   const message = state?.message ?? null;
 
   const [email, setEmail] = useState('');
