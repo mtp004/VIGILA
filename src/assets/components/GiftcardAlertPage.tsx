@@ -92,29 +92,29 @@ const GiftcardAlertPage = () => {
 
   return (
     <div className="vh-100 d-flex flex-column">
-      <div className="d-flex justify-content-between align-items-center p-3">
+      <div className="d-flex justify-content-between align-items-center p-3 pb-0">
+        <h3 className="mb-0">
+          Giftcard alerts{" "}
+          <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }} data-tour="alert-count">
+            ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
+          </span>
+        </h3>
         <div className="d-flex align-items-center gap-2">
-          <h3 className="mb-0">
-            Giftcard alerts{" "}
-            <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }} data-tour="alert-count">
-              ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
-            </span>
-          </h3>
           <TourButton onClick={() => setTourOpen(true)} />
+          <button className="btn btn-primary btn-sm" data-tour="new-alert"
+            onClick={() => setShowCreateModal(true)}
+            disabled={alertLimitReached}
+          >+ New alert</button>
         </div>
-        <button className="btn btn-primary btn-sm" data-tour="new-alert"
-          onClick={() => setShowCreateModal(true)}
-          disabled={alertLimitReached}
-        >+ New alert</button>
       </div>
 
       {alertsError && (
-        <div className="alert alert-danger mx-3 mt-3 mb-0 py-2" role="alert">
+        <div className="alert alert-danger mx-3 mt-2 mb-0 py-2" role="alert">
           <small>{alertsError}</small>
         </div>
       )}
 
-      <div className="flex-grow-1 overflow-auto p-3">
+      <div className="flex-grow-1 overflow-auto px-3 pb-3 pt-2">
         {alertsLoading ? (
           <div className="d-flex justify-content-center align-items-center" style={{ height: "200px" }}>
             <div className="spinner-border spinner-border-sm text-secondary" role="status">

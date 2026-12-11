@@ -70,61 +70,61 @@ const StockAlertPage = () => {
 
   return (
     <div className="vh-100 d-flex flex-column">
-      <div className="d-flex justify-content-between align-items-center p-3">
+      <div className="d-flex justify-content-between align-items-center p-3 pb-0">
+        <h3 className="mb-0">Notification list</h3>
         <div className="d-flex align-items-center gap-2">
-          <h3 className="mb-0">Notification list</h3>
           <TourButton onClick={startTour} />
-        </div>
-        <div className="dropdown" data-tour="menu">
-          <button className="btn btn-primary dropdown-toggle" type="button"
-            data-bs-toggle="dropdown" data-bs-auto-close="outside">Menu</button>
-          <ul className="dropdown-menu dropdown-menu-end">
-            <li>
-              <h6 className="dropdown-header" style={{ fontWeight: 700, color: "var(--bs-body-color, #212529)", textDecoration: "underline" }}>
-                Alerts
-              </h6>
-            </li>
-            <li>
-              <a
-                className="dropdown-item"
-                href="#"
-                style={{ paddingLeft: "2rem" }}
-                onClick={(e) => { e.preventDefault(); setShowVolumePopup(true); }}
-              >
-                &bull; Volume
-              </a>
-            </li>
-            <li>
-              <a
-                className="dropdown-item"
-                href="#"
-                style={{ paddingLeft: "2rem" }}
-                onClick={(e) => { e.preventDefault(); setShowVolumeProfilePopup(true); }}
-              >
-                &bull; Volume Profile
-              </a>
-            </li>
-            <li><hr className="dropdown-divider" /></li>
-            <li>
-              <h6 className="dropdown-header" style={{ fontWeight: 700, color: "var(--bs-body-color, #212529)", textDecoration: "underline" }}>
-                Analysis
-              </h6>
-            </li>
-            <li>
-              <a
-                className="dropdown-item"
-                href="#"
-                style={{ paddingLeft: "2rem" }}
-                onClick={(e) => { e.preventDefault(); setShowPositionSizingPopup(true); }}
-              >
-                &bull; Position sizing
-              </a>
-            </li>
-          </ul>
+          <div className="dropdown" data-tour="menu">
+            <button className="btn btn-primary dropdown-toggle" type="button"
+              data-bs-toggle="dropdown" data-bs-auto-close="outside">Menu</button>
+            <ul className="dropdown-menu dropdown-menu-end">
+              <li>
+                <h6 className="dropdown-header" style={{ fontWeight: 700, color: "var(--bs-body-color, #212529)", textDecoration: "underline" }}>
+                  Alerts
+                </h6>
+              </li>
+              <li>
+                <a
+                  className="dropdown-item"
+                  href="#"
+                  style={{ paddingLeft: "2rem" }}
+                  onClick={(e) => { e.preventDefault(); setShowVolumePopup(true); }}
+                >
+                  &bull; Volume
+                </a>
+              </li>
+              <li>
+                <a
+                  className="dropdown-item"
+                  href="#"
+                  style={{ paddingLeft: "2rem" }}
+                  onClick={(e) => { e.preventDefault(); setShowVolumeProfilePopup(true); }}
+                >
+                  &bull; Volume Profile
+                </a>
+              </li>
+              <li><hr className="dropdown-divider" /></li>
+              <li>
+                <h6 className="dropdown-header" style={{ fontWeight: 700, color: "var(--bs-body-color, #212529)", textDecoration: "underline" }}>
+                  Analysis
+                </h6>
+              </li>
+              <li>
+                <a
+                  className="dropdown-item"
+                  href="#"
+                  style={{ paddingLeft: "2rem" }}
+                  onClick={(e) => { e.preventDefault(); setShowPositionSizingPopup(true); }}
+                >
+                  &bull; Position sizing
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 
-      <div className="flex-grow-1 overflow-auto mt-4 mx-4 d-flex flex-column">
+      <div className="flex-grow-1 overflow-auto px-3 pt-2 d-flex flex-column">
         <button
           type="button"
           className="btn d-flex align-items-center gap-2 px-0 mb-2"
