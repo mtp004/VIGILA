@@ -6,7 +6,47 @@ import PositionSizingModal from "./PositionSizingModal";
 import VolumeAlertCard from "./VolumeAlertCard";
 import VolumeProfileAlertCard from "./VolumeProfileAlertCard";
 import { type DashboardOutletContext } from "./Dashboard";
+import Tour, { TourButton, type TourStep } from "./Tour";
 import "bootstrap/dist/js/bootstrap.bundle.min.js"; 
+
+const TOUR_STEPS: TourStep[] = [
+  {
+    title: "Welcome to stock alerts",
+    body: "Vigila watches the stocks you pick and emails you when something unusual happens. Here's a quick look around.",
+  },
+  {
+    target: "menu",
+    title: "Create alerts here",
+    body: "Open the menu to add a Volume or Volume Profile alert, or to use the Position sizing calculator.",
+  },
+  {
+    target: "volume-section",
+    title: "Volume alerts",
+    body: "Every stock you add for volume alerts is listed here. Click the heading to collapse or expand the list.",
+  },
+  {
+    target: "volume-trigger",
+    title: "Last time it fired",
+    body: "Shows when this stock last triggered an alert. The badge turns red for recent alerts and green for older ones.",
+    skipIfMissing: true,
+  },
+  {
+    target: "volume-remove",
+    title: "Remove an alert",
+    body: "Click x to stop watching a stock. You can add it back any time from the menu.",
+    skipIfMissing: true,
+  },
+  {
+    target: "profile-section",
+    title: "Volume Profile alerts",
+    body: "Your Volume Profile alerts live in their own list below, and work the same way.",
+  },
+  {
+    target: "help",
+    title: "That's it!",
+    body: "Click ? any time to see this tour again.",
+  },
+];
 
 const StockAlertPage = () => {
   const {
@@ -19,12 +59,23 @@ const StockAlertPage = () => {
   const [showPositionSizingPopup, setShowPositionSizingPopup] = useState(false);
   const [volumeSectionExpanded, setVolumeSectionExpanded] = useState(true);
   const [volumeProfileSectionExpanded, setVolumeProfileSectionExpanded] = useState(true);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  const startTour = () => {
+    // Open both lists so their rows can be pointed at.
+    setVolumeSectionExpanded(true);
+    setVolumeProfileSectionExpanded(true);
+    setTourOpen(true);
+  };
 
   return (
     <div className="vh-100 d-flex flex-column">
       <div className="d-flex justify-content-between align-items-center p-3 border-bottom">
-        <h3 className="mb-0">Notification list</h3>
-        <div className="dropdown">
+        <div className="d-flex align-items-center gap-2">
+          <h3 className="mb-0">Notification list</h3>
+          <TourButton onClick={startTour} />
+        </div>
+        <div className="dropdown" data-tour="menu">
           <button className="btn btn-primary dropdown-toggle" type="button"
             data-bs-toggle="dropdown" data-bs-auto-close="outside">Menu</button>
           <ul className="dropdown-menu dropdown-menu-end">
@@ -80,6 +131,7 @@ const StockAlertPage = () => {
           style={{ width: "fit-content", color: "inherit" }}
           onClick={() => setVolumeSectionExpanded((prev) => !prev)}
           aria-expanded={volumeSectionExpanded}
+          data-tour="volume-section"
         >
           <svg
             width="14"
@@ -117,6 +169,7 @@ const StockAlertPage = () => {
           style={{ width: "fit-content", color: "inherit" }}
           onClick={() => setVolumeProfileSectionExpanded((prev) => !prev)}
           aria-expanded={volumeProfileSectionExpanded}
+          data-tour="profile-section"
         >
           <svg
             width="14"
@@ -211,6 +264,8 @@ const StockAlertPage = () => {
           </div>
         </>
       )}
+
+      <Tour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 };

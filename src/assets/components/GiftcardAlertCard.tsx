@@ -138,9 +138,11 @@ interface AlertCardProps {
   onToggle: (alertId: string, newValue: boolean) => void;
   onEdit: (alert: GiftCardAlert) => void;
   onDelete: (alertId: string) => void;
+  tourTargets?: boolean; // mark this card's controls for the page tour
 }
 
-const GiftcardAlertCard = ({ alert, patience, onToggle, onEdit, onDelete }: AlertCardProps) => {
+const GiftcardAlertCard = ({ alert, patience, onToggle, onEdit, onDelete, tourTargets }: AlertCardProps) => {
+  const tour = (name: string) => (tourTargets ? name : undefined);
   const initials = getBrandInitials(alert.brand);
   const satisfiedSet = new Set(alert.satisfied_by);
   const satisfiedCount = alert.satisfied_by.length;
@@ -187,8 +189,8 @@ const GiftcardAlertCard = ({ alert, patience, onToggle, onEdit, onDelete }: Aler
             </div>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
-            <div className="form-check form-switch mb-0">
+          <div className="d-flex align-items-center gap-2" data-tour={tour("card-actions")}>
+            <div className="form-check form-switch mb-0" data-tour={tour("card-toggle")}>
               <input
                 className="form-check-input"
                 type="checkbox"
@@ -234,7 +236,7 @@ const GiftcardAlertCard = ({ alert, patience, onToggle, onEdit, onDelete }: Aler
           </div>
         </div>
 
-        <div className="row g-2 mb-3">
+        <div className="row g-2 mb-3" data-tour={tour("card-criteria")}>
           <div className="col-4">
             <div style={{ background: "#f8f9fa", borderRadius: 8, padding: "8px 12px" }}>
               <div style={{ fontSize: 11, color: "#6c757d", marginBottom: 2 }}>Card value</div>
@@ -278,7 +280,7 @@ const GiftcardAlertCard = ({ alert, patience, onToggle, onEdit, onDelete }: Aler
 
         <hr style={{ margin: "0 0 12px", borderColor: "#f1f3f5" }} />
 
-        <div className="d-flex align-items-center flex-wrap gap-2">
+        <div className="d-flex align-items-center flex-wrap gap-2" data-tour={tour("card-platforms")}>
           {Object.entries(alert.platforms).sort(([a], [b]) => a.localeCompare(b)).map(([platformId, val]) => (
             <PlatformBadge
               key={platformId}
