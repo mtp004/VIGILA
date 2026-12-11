@@ -8,7 +8,7 @@ import { fetchAlerts, deleteAlert, toggleAlert, fetchGiftcardPatience, saveGiftc
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
-export const GIFTCARD_ALERT_LIMIT = 11;
+export const GIFTCARD_ALERT_LIMIT = 15;
 
 export interface DashboardOutletContext {
   // stocks - volume
