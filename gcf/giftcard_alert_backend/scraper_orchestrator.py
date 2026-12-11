@@ -1,3 +1,4 @@
+import os
 import sys
 import json
 import asyncio
@@ -60,7 +61,9 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
 
     return {"url": url, "website": website, "discounts": []}
 
-async def run_orchestrator(url_list: list[str], db=None) -> list[dict]:
+async def scrape_locally(url_list: list[str], db=None, save_session: bool = True) -> list[dict]:
+    """save_session=False reads the GCX session without writing it back, so that only
+    one of two parallel scrapers ever updates it."""
     pre_parsed_tasks = [{"url": url, "website": detect_website(url)} for url in url_list]
     results = []
 
@@ -81,7 +84,7 @@ async def run_orchestrator(url_list: list[str], db=None) -> list[dict]:
             result = await task
             results.append(result)
 
-        if gcx_session is not None or any(t["website"] == "gcx" for t in pre_parsed_tasks):
+        if save_session and (gcx_session is not None or any(t["website"] == "gcx" for t in pre_parsed_tasks)):
             try:
                 refreshed_state = await context.storage_state()
                 save_gcx_session(db, refreshed_state)
@@ -89,4 +92,81 @@ async def run_orchestrator(url_list: list[str], db=None) -> list[dict]:
                 print(f"[-] Could not capture refreshed GCX session: {e}")
 
         await browser.close()
+    return results
+
+
+# =====================================================================
+# 3. REMOTE WORKER SPLIT (half the brands go to the scrape-worker function)
+# =====================================================================
+# URL of the giftcard-scrape-worker Cloud Function. Unset = scrape everything here.
+SCRAPE_WORKER_URL = os.environ.get("SCRAPE_WORKER_URL", "").rstrip("/")
+SCRAPE_WORKER_TIMEOUT = 560  # seconds; the function itself times out at 540s
+
+
+def split_by_brand(url_list: list[str], db) -> tuple[list[str], list[str]]:
+    """Returns (local_urls, worker_urls), as even as possible while keeping each
+    brand's URLs together. URLs that aren't in the catalog are placed one by one."""
+    if not SCRAPE_WORKER_URL or db is None:
+        return list(url_list), []
+    try:
+        from giftcard_catalog import load_url_to_brand, normalize_url
+        url_to_brand = load_url_to_brand(db)
+    except Exception as e:
+        print(f"[-] Could not load brand catalog, scraping everything locally: {e}")
+        return list(url_list), []
+
+    brand_urls, uncataloged = {}, []
+    for url in url_list:
+        brand = url_to_brand.get(normalize_url(url))
+        if brand is None:
+            uncataloged.append([url])
+        else:
+            brand_urls.setdefault(brand, []).append(url)
+
+    # Each group goes to whichever side has fewer URLs so far
+    local_urls, worker_urls = [], []
+    for group in [brand_urls[b] for b in sorted(brand_urls)] + sorted(uncataloged):
+        (worker_urls if len(worker_urls) < len(local_urls) else local_urls).extend(group)
+    print(f"[*] Brand split: {len(local_urls)} local URLs, {len(worker_urls)} worker URLs")
+    return local_urls, worker_urls
+
+
+def _call_worker(urls: list[str]) -> list[dict]:
+    """Calls the worker with a Google-signed ID token (only allowed service accounts get through)."""
+    import requests
+    import google.auth.transport.requests
+    import google.oauth2.id_token
+
+    token = google.oauth2.id_token.fetch_id_token(google.auth.transport.requests.Request(), SCRAPE_WORKER_URL)
+    resp = requests.post(
+        SCRAPE_WORKER_URL,
+        json={"urls": urls},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=SCRAPE_WORKER_TIMEOUT,
+    )
+    resp.raise_for_status()
+    return resp.json()["results"]
+
+
+async def scrape_via_worker(urls: list[str]) -> list[dict]:
+    """Same result shape as scrape_locally. If the worker fails, its URLs come back
+    with no discounts, the same as a failed local scrape."""
+    try:
+        results = await asyncio.to_thread(_call_worker, urls)
+        print(f"[+] Worker returned {len(results)} results")
+        returned = {r["url"] for r in results}
+        return results + [{"url": u, "website": detect_website(u), "discounts": []} for u in urls if u not in returned]
+    except Exception as e:
+        print(f"[-] Scrape worker call failed: {e}")
+        return [{"url": u, "website": detect_website(u), "discounts": []} for u in urls]
+
+
+async def run_orchestrator(url_list: list[str], db=None) -> list[dict]:
+    local_urls, worker_urls = split_by_brand(url_list, db)
+    if not worker_urls:
+        return await scrape_locally(local_urls, db)
+
+    worker_task = asyncio.ensure_future(scrape_via_worker(worker_urls))
+    results = await scrape_locally(local_urls, db)
+    results.extend(await worker_task)
     return results

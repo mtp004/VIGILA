@@ -1,0 +1,4 @@
+functions-framework
+playwright==1.61.0
+beautifulsoup4
+firebase-admin

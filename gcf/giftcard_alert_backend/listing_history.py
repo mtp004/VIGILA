@@ -7,16 +7,14 @@ LISTINGS_TABLE = os.environ.get("BQ_LISTINGS_TABLE", "vigila-d6c82.vigila.giftca
 
 
 def build_listing_rows(scraped_results: list[dict], url_to_brand: dict[str, str],
-                       run_id: str, run_ts: datetime) -> tuple[list[dict], list[str]]:
-    """One row per listing from successful scrapes. Returns (rows, unmapped_urls)."""
+                       run_id: str, run_ts: datetime) -> list[dict]:
+    """One row per listing from successful scrapes. URLs not in the catalog are skipped."""
     rows = []
-    unmapped_urls = []
     for res in scraped_results:
         if res["website"] == "unknown":
             continue
         brand = url_to_brand.get(normalize_url(res["url"]))
         if brand is None:
-            unmapped_urls.append(res["url"])
             continue
         # Failed scrapes return no discounts, so they contribute no rows
         for card in res["discounts"]:
@@ -28,7 +26,7 @@ def build_listing_rows(scraped_results: list[dict], url_to_brand: dict[str, str]
                 "face_value": float(card["face_value"]),
                 "discount": float(card["discount_pct"]),
             })
-    return rows, unmapped_urls
+    return rows
 
 
 def write_listing_rows(rows: list[dict]) -> dict | None:
