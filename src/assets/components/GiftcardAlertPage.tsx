@@ -92,7 +92,7 @@ const GiftcardAlertPage = () => {
 
   return (
     <div className="vh-100 d-flex flex-column">
-      <div className="d-flex justify-content-between align-items-center p-3" style={{ borderBottom: "1px solid #e9ecef" }}>
+      <div className="d-flex justify-content-between align-items-center p-3">
         <div className="d-flex align-items-center gap-2">
           <h3 className="mb-0">
             Giftcard alerts{" "}
