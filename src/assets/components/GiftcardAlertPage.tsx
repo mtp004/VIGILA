@@ -4,7 +4,7 @@ import { type GiftCardAlert } from "../APIs/GiftcardFirestore";
 import CreateGiftcardAlertModal from "./createGiftcardAlert/CreateGiftcardAlertModal";
 import GiftcardAlertCard from "./GiftcardAlertCard";
 import { type DashboardOutletContext, GIFTCARD_ALERT_LIMIT } from "./Dashboard";
-import Tour, { TourButton, type TourStep } from "./Tour";
+import Tour, { TourButton, useFirstVisitTour, type TourStep } from "./Tour";
 
 const TOUR_STEPS: TourStep[] = [
   {
@@ -83,7 +83,7 @@ const GiftcardAlertPage = () => {
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingAlert, setEditingAlert] = useState<GiftCardAlert | null>(null);
-  const [tourOpen, setTourOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useFirstVisitTour("giftcards", !alertsLoading);
 
   const handleEdit = (alert: GiftCardAlert) => {
     setEditingAlert(alert);

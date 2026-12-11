@@ -6,7 +6,7 @@ import PositionSizingModal from "./PositionSizingModal";
 import VolumeAlertCard from "./VolumeAlertCard";
 import VolumeProfileAlertCard from "./VolumeProfileAlertCard";
 import { type DashboardOutletContext } from "./Dashboard";
-import Tour, { TourButton, type TourStep } from "./Tour";
+import Tour, { TourButton, useFirstVisitTour, type TourStep } from "./Tour";
 import "bootstrap/dist/js/bootstrap.bundle.min.js"; 
 
 const TOUR_STEPS: TourStep[] = [
@@ -59,7 +59,7 @@ const StockAlertPage = () => {
   const [showPositionSizingPopup, setShowPositionSizingPopup] = useState(false);
   const [volumeSectionExpanded, setVolumeSectionExpanded] = useState(true);
   const [volumeProfileSectionExpanded, setVolumeProfileSectionExpanded] = useState(true);
-  const [tourOpen, setTourOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useFirstVisitTour("stocks");
 
   const startTour = () => {
     // Open both lists so their rows can be pointed at.
