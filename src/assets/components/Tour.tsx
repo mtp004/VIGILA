@@ -140,6 +140,31 @@ const Tour = ({ steps, open, onClose }: TourProps) => {
   );
 };
 
+// Opens a page's tour by itself the first time this browser visits the page.
+// Pass ready=false while the page is still loading, so steps aren't skipped
+// for content that hasn't arrived yet. The "seen" flag is saved when the tour
+// opens, so leaving mid-tour doesn't make it pop up again.
+export function useFirstVisitTour(page: string, ready = true) {
+  const key = `vigila.tour.${page}.seen`;
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      if (localStorage.getItem(key)) return;
+    } catch {
+      return; // storage blocked: never auto-open, the ? button still works
+    }
+    const timer = setTimeout(() => {
+      setOpen(true);
+      try { localStorage.setItem(key, "1"); } catch { /* ignore */ }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [key, ready]);
+
+  return [open, setOpen] as const;
+}
+
 // The round "?" button that starts a page's tour.
 export const TourButton = ({ onClick }: { onClick: () => void }) => (
   <button
