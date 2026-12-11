@@ -137,9 +137,8 @@ async def trigger_giftcard_alerts():
         scraped_results = await run_orchestrator(all_urls, db)
 
         # Record listing history; failures here must never block alerts
-        unmapped_urls = []
         try:
-            rows, unmapped_urls = build_listing_rows(scraped_results, load_url_to_brand(db), run_id, run_ts)
+            rows = build_listing_rows(scraped_results, load_url_to_brand(db), run_id, run_ts)
             bq_error = write_listing_rows(rows)
         except Exception as e:
             print(f"[bigquery] Failed to build listing rows: {e}")
@@ -270,7 +269,7 @@ async def trigger_giftcard_alerts():
                 print(f"Failed to fetch or email user {uid}: {e}")
 
         print(f"--- RUN FINISHED: Emailed {users_emailed} users ---\n")
-        alert_admin_on_failure(db, platform_results, unmapped_urls, bq_error, auto_trigger_report)
+        alert_admin_on_failure(db, platform_results, bq_error, auto_trigger_report)
         return {
             "status": "success",
             "brands_checked": len(brand_user_alerts),

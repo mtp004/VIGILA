@@ -41,7 +41,7 @@ def classify_platform_health(platform_results: dict) -> dict:
 
 
 def _build_admin_email_html(platform_results: dict, platform_failures: dict,
-                            unmapped_urls: list[str], bq_error: dict | None,
+                            bq_error: dict | None,
                             auto_trigger_report: dict | None = None) -> str:
     run_time = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
@@ -91,13 +91,6 @@ def _build_admin_email_html(platform_results: dict, platform_failures: dict,
         <p>{bq_error['row_count']} listing rows were not recorded.</p>
         <pre style="background:#f6f6f6;padding:10px;white-space:pre-wrap;">{escape(bq_error['message'])}</pre>"""
 
-    if unmapped_urls:
-        items = "".join(f"<li>{escape(u)}</li>" for u in unmapped_urls)
-        sections += f"""
-        <h3 style="margin-top:24px;">Unmapped gift card URLs</h3>
-        <p>Not in giftcard_catalog, so not recorded to BigQuery (alerts unaffected):</p>
-        <ul>{items}</ul>"""
-
     if auto_trigger_report and auto_trigger_report.get("issues"):
         items = "".join(f"<li>{escape(i)}</li>" for i in auto_trigger_report["issues"])
         sections += f"""
@@ -127,13 +120,12 @@ def get_admin_email(db) -> str | None:
         return None
 
 
-def alert_admin_on_failure(db, platform_results: dict, unmapped_urls: list[str] | None = None,
+def alert_admin_on_failure(db, platform_results: dict,
                            bq_error: dict | None = None, auto_trigger_report: dict | None = None) -> bool:
     platform_failures = classify_platform_health(platform_results)
-    unmapped_urls = unmapped_urls or []
     auto_trigger_issues = bool(auto_trigger_report and auto_trigger_report.get("issues"))
 
-    if not platform_failures and not unmapped_urls and not bq_error and not auto_trigger_issues:
+    if not platform_failures and not bq_error and not auto_trigger_issues:
         print("[admin_diagnostic] All platforms healthy.")
         return False
 
@@ -155,13 +147,11 @@ def alert_admin_on_failure(db, platform_results: dict, unmapped_urls: list[str] 
     flagged = [p.upper() for p in platform_failures]
     if bq_error:
         flagged.append("BIGQUERY")
-    if unmapped_urls:
-        flagged.append(f"{len(unmapped_urls)} UNMAPPED URLS")
     if auto_trigger_issues:
         flagged.append("AUTO TRIGGER")
     subject = f"[VIGILA ALERT] {subject_tag} — {', '.join(flagged)}"
 
-    html = _build_admin_email_html(platform_results, platform_failures, unmapped_urls, bq_error, auto_trigger_report)
+    html = _build_admin_email_html(platform_results, platform_failures, bq_error, auto_trigger_report)
     msg = MIMEText(html, "html")
     msg["Subject"] = subject
     msg["From"] = SENDER_EMAIL
