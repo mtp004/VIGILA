@@ -70,7 +70,7 @@ const StockAlertPage = () => {
 
   return (
     <div className="vh-100 d-flex flex-column">
-      <div className="d-flex justify-content-between align-items-center p-3 border-bottom">
+      <div className="d-flex justify-content-between align-items-center p-3">
         <div className="d-flex align-items-center gap-2">
           <h3 className="mb-0">Notification list</h3>
           <TourButton onClick={startTour} />
