@@ -4,6 +4,53 @@ import { type GiftCardAlert } from "../APIs/GiftcardFirestore";
 import CreateGiftcardAlertModal from "./createGiftcardAlert/CreateGiftcardAlertModal";
 import GiftcardAlertCard from "./GiftcardAlertCard";
 import { type DashboardOutletContext, GIFTCARD_ALERT_LIMIT } from "./Dashboard";
+import Tour, { TourButton, type TourStep } from "./Tour";
+
+const TOUR_STEPS: TourStep[] = [
+  {
+    title: "Welcome to gift card alerts",
+    body: "Vigila checks GCX, CardCash and CardDepot for you and emails you when a brand's gift cards hit the discount you want.",
+  },
+  {
+    target: "new-alert",
+    title: "Create an alert",
+    body: "Pick a brand, the card values and discount you want, and which sites to watch.",
+  },
+  {
+    target: "alert-count",
+    title: "Your alert limit",
+    body: `You can have up to ${GIFTCARD_ALERT_LIMIT} alerts. Delete one to make room for another.`,
+  },
+  {
+    target: "card-toggle",
+    title: "Pause or resume",
+    body: "Turn an alert off to stop emails without losing its settings. Turn it back on any time.",
+    skipIfMissing: true,
+  },
+  {
+    target: "card-actions",
+    title: "Edit or delete",
+    body: "Use the pencil to change an alert's criteria, or the trash can to remove it.",
+    skipIfMissing: true,
+  },
+  {
+    target: "card-criteria",
+    title: "What you're waiting for",
+    body: "The card value range and minimum discount this alert looks for, plus when it was last checked.",
+    skipIfMissing: true,
+  },
+  {
+    target: "card-platforms",
+    title: "Sites being watched",
+    body: "Each badge is a site. Green with a check means a matching deal is live there now; grey means that site is off for this alert. Click a badge to open the site.",
+    skipIfMissing: true,
+  },
+  {
+    target: "help",
+    title: "That's it!",
+    body: "Click ? any time to see this tour again.",
+  },
+];
 
 
 const EmptyState = ({ onAdd }: { onAdd: () => void }) => (
@@ -36,6 +83,7 @@ const GiftcardAlertPage = () => {
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingAlert, setEditingAlert] = useState<GiftCardAlert | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
 
   const handleEdit = (alert: GiftCardAlert) => {
     setEditingAlert(alert);
@@ -45,13 +93,16 @@ const GiftcardAlertPage = () => {
   return (
     <div className="vh-100 d-flex flex-column">
       <div className="d-flex justify-content-between align-items-center p-3" style={{ borderBottom: "1px solid #e9ecef" }}>
-        <h3 className="mb-0">
-          Giftcard alerts{" "}
-          <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }}>
-            ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
-          </span>
-        </h3>
-        <button className="btn btn-primary btn-sm" 
+        <div className="d-flex align-items-center gap-2">
+          <h3 className="mb-0">
+            Giftcard alerts{" "}
+            <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }} data-tour="alert-count">
+              ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
+            </span>
+          </h3>
+          <TourButton onClick={() => setTourOpen(true)} />
+        </div>
+        <button className="btn btn-primary btn-sm" data-tour="new-alert"
           onClick={() => setShowCreateModal(true)}
           disabled={alertLimitReached}
         >+ New alert</button>
@@ -73,8 +124,9 @@ const GiftcardAlertPage = () => {
         ) : alerts.length === 0 ? (
           <EmptyState onAdd={() => setShowCreateModal(true)} />
         ) : (
-          alerts.map((alert) => (
+          alerts.map((alert, i) => (
             <GiftcardAlertCard
+              tourTargets={i === 0}
               key={alert.id}
               alert={alert}
               patience={giftcardPatience}
@@ -93,6 +145,8 @@ const GiftcardAlertPage = () => {
           onClose={() => { setShowCreateModal(false); setEditingAlert(null); }}
         />
       )}
+
+      <Tour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 };

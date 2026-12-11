@@ -57,7 +57,7 @@ const VolumeAlertCard: React.FC<VolumeAlertCardProps> = ({ symbols, onRemove }) 
 
   return (
     <ul className="list-group">
-      {symbols.map((s) => {
+      {symbols.map((s, i) => {
         const trigger = getTriggerInfo(s.lastAlertTimestamp);
 
         return (
@@ -74,7 +74,7 @@ const VolumeAlertCard: React.FC<VolumeAlertCardProps> = ({ symbols, onRemove }) 
               </div>
             </div>
 
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2" data-tour={i === 0 ? "volume-trigger" : undefined}>
               <div className="text-muted small text-nowrap">
                 Last alert trigger: {trigger.dateLabel}
               </div>
@@ -97,6 +97,7 @@ const VolumeAlertCard: React.FC<VolumeAlertCardProps> = ({ symbols, onRemove }) 
             <button
               className="btn btn-sm btn-outline-danger align-self-start align-self-md-center"
               onClick={() => onRemove(s)}
+              data-tour={i === 0 ? "volume-remove" : undefined}
             >
               x
             </button>
