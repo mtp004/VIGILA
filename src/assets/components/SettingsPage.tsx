@@ -38,11 +38,11 @@ const SettingsPage = () => {
 
   return (
     <div className="vh-100 d-flex flex-column">
-      <div className="p-3">
+      <div className="p-3 pb-0">
         <h3 className="mb-0">Settings</h3>
       </div>
 
-      <div className="flex-grow-1 overflow-auto mt-4 mx-4 d-flex flex-column">
+      <div className="flex-grow-1 overflow-auto px-3 pt-2 d-flex flex-column">
         <button
           type="button"
           className="btn d-flex align-items-center gap-2 px-0 mb-2"
