@@ -19,6 +19,11 @@ except ImportError as e:
     print(f"[-] Module loading error: Ensure scraper scripts are in this directory. Details: {e}")
     sys.exit(1)
 
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36"
+)
+
 
 # =====================================================================
 # 1. PRE-PARSE ANALYSIS LAYER
@@ -73,7 +78,8 @@ async def scrape_locally(url_list: list[str], db=None, save_session: bool = True
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
-        context = await browser.new_context(storage_state=gcx_session)
+        # CardDepot's Cloudflare blocks the default "HeadlessChrome" user agent
+        context = await browser.new_context(storage_state=gcx_session, user_agent=USER_AGENT)
         tasks = [
             asyncio.ensure_future(
                 scrape_worker(context, task["url"], task["website"], delay=i*3)
