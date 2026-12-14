@@ -10,7 +10,7 @@ interface Step1Props {
   isFocused: boolean;
   setIsFocused: (focused: boolean) => void;
   onSelectBrand: (brand: BrandMap) => void;
-  onSelectCustom: (name: string) => void;
+  onSelectCustom?: (name: string) => void; // leave out to allow catalog brands only
 }
 
 const Step1Brand = ({
@@ -18,11 +18,14 @@ const Step1Brand = ({
   isFocused, setIsFocused, onSelectBrand, onSelectCustom,
 }: Step1Props) => {
   const trimmed = query.trim();
+  const allowCustom = !!onSelectCustom;
 
   return (
     <div>
       <p className="text-muted mb-3" style={{ fontSize: 14 }}>
-        Search for a brand, or use a custom name and paste the URLs yourself.
+        {allowCustom
+          ? "Search for a brand, or use a custom name and paste the URLs yourself."
+          : "Search for a brand from the supported list."}
       </p>
 
       <div className="mb-3 position-relative">
@@ -64,7 +67,7 @@ const Step1Brand = ({
 
             {error && (
               <div className="text-danger mt-1" style={{ fontSize: 12 }}>
-                Couldn't load the brand list ({error}). You can still enter a custom brand.
+                Couldn't load the brand list ({error}).{allowCustom && " You can still enter a custom brand."}
               </div>
             )}
 
@@ -73,16 +76,22 @@ const Step1Brand = ({
                 className="list-group position-absolute w-100 mt-1"
                 style={{ zIndex: 1000, maxHeight: 170, overflowY: "auto" }}
               >
-                <button
-                  type="button"
-                  className="list-group-item list-group-item-action"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onSelectCustom(trimmed);
-                  }}
-                >
-                  + Use "<strong>{trimmed}</strong>" <small className="text-muted">(custom)</small>
-                </button>
+                {allowCustom ? (
+                  <button
+                    type="button"
+                    className="list-group-item list-group-item-action"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onSelectCustom(trimmed);
+                    }}
+                  >
+                    + Use "<strong>{trimmed}</strong>" <small className="text-muted">(custom)</small>
+                  </button>
+                ) : suggestions.length === 0 && (
+                  <div className="list-group-item text-muted" style={{ fontSize: 14 }}>
+                    No supported brand matches "{trimmed}"
+                  </div>
+                )}
 
                 {suggestions.map((b) => (
                   <button

@@ -78,3 +78,5 @@ export const cleanupOrphanedVolumeProfileCache = onDocumentDeleted(
     await batch.commit();
   }
 );
+
+export {emailAdminOnNewOrder, emailUserOnOrderResolved} from "./orderEmails.js";

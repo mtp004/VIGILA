@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { PATIENCE_OPTIONS, type GiftCardAlert, type GiftcardPatience } from "../APIs/GiftcardFirestore";
 
-function getBrandInitials(brand: string): string {
+export function getBrandInitials(brand: string): string {
   return brand
     .split(/[\s\-]+/)
     .filter(Boolean)

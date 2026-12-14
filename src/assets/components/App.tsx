@@ -8,8 +8,10 @@ import AdminProtectedRoute from './admin/AdminProtectedRoute'
 const Dashboard = lazy(() => import('./Dashboard'))
 const StockAlertPage = lazy(() => import('./StockAlertPage'))
 const GiftcardAlertPage = lazy(() => import('./GiftcardAlertPage'))
+const MyRequestsPage = lazy(() => import('./myRequests/MyRequestsPage'))
 const SettingsPage = lazy(() => import('./SettingsPage'))
 const AdminLayout = lazy(() => import('./admin/AdminLayout'))
+const AdminRequestsPage = lazy(() => import('./admin/AdminRequestsPage'))
 
 const loading = (
   <div className="d-flex justify-content-center align-items-center min-vh-100">
@@ -31,6 +33,10 @@ const router = createBrowserRouter([
         </Suspense>
       </AdminProtectedRoute>
     ),
+    children: [
+      { index: true, element: <Navigate to="requests" replace /> },
+      { path: 'requests', element: <AdminRequestsPage /> },
+    ],
   },
   {
     path: '/dashboard',
@@ -45,6 +51,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="stocks" replace /> },
       { path: 'stocks', element: <StockAlertPage /> },
       { path: 'giftcards', element: <GiftcardAlertPage /> },
+      { path: 'requests', element: <MyRequestsPage /> },
       { path: 'settings', element: <SettingsPage /> },
     ],
   },

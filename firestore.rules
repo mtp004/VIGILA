@@ -2,16 +2,65 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
     // Users can only read/write their own user document
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // ...and everything under it, except the gift cards the admin bought for them
+    match /users/{userId}/{subcollection}/{rest=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && subcollection != 'purchased_giftcards';
+    }
+
+    // Only the admin adds or changes cards; the owner can only read them
+    match /users/{userId}/purchased_giftcards/{cardId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isAdmin();
     }
 
     // Users can only read giftcard catalog
     match /giftcard_catalog/{brandKey} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.token.admin == true;
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // A user's requests for the admin to buy gift cards. Catalog brands only.
+    match /purchase_requests/{requestId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'userEmail', 'brand', 'brandId', 'faceValue', 'discountPercent', 'quantity', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.brandId is string
+        && exists(/databases/$(database)/documents/giftcard_catalog/$(request.resource.data.brandId))
+        && request.resource.data.faceValue is number && request.resource.data.faceValue > 0
+        && request.resource.data.discountPercent is number
+        && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent < 100
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 10;
+
+      allow update: if isAdmin();
+
+      // Cancelling deletes the request; the owner can only cancel one that's still open
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'open');
     }
 
   }

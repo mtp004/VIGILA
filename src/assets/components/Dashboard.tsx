@@ -198,6 +198,15 @@ const Dashboard = () => {
             </NavLink>
           </li>
           <li className="nav-item">
+            <NavLink to="requests"
+              className={({ isActive }) =>
+                `nav-link p-1 mb-1 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
+              }>
+              <i className="bi bi-bag me-1" aria-hidden="true" />
+              My Requests
+            </NavLink>
+          </li>
+          <li className="nav-item">
             <NavLink to="settings"
               className={({ isActive }) =>
                 `nav-link p-1 mb-1 rounded ${isActive ? 'bg-white text-dark' : 'text-white'}`
