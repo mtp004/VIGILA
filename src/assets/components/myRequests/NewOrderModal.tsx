@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { type BrandMap } from "../../APIs/GiftcardFirestore";
-import { createRequest, maxCardPrice, MAX_REQUEST_QUANTITY } from "../../APIs/PurchaseRequestFirestore";
+import { createRequest, maxCardPrice, MAX_REQUEST_QUANTITY, type OrderPlatform } from "../../APIs/PurchaseRequestFirestore";
 import { useBrandSearch } from "../../../hooks/useBrandSearch";
 import Step1Brand from "../createGiftcardAlert/Step1Brand";
+import { PLATFORM_META } from "../createGiftcardAlert/formTypes";
 
 interface NewOrderModalProps {
   onAddSuccess: () => void;
@@ -15,6 +16,7 @@ const NewOrderModal = ({ onAddSuccess, onClose }: NewOrderModalProps) => {
   const { query, setQuery, suggestions, loading, error, isFocused, setIsFocused } = useBrandSearch();
 
   const [brand, setBrand] = useState<BrandMap | null>(null);
+  const [platform, setPlatform] = useState<OrderPlatform | null>(null);
   const [faceValue, setFaceValue] = useState(100);
   const [discountPercent, setDiscountPercent] = useState(8.5);
   const [quantity, setQuantity] = useState(1);
@@ -23,12 +25,15 @@ const NewOrderModal = ({ onAddSuccess, onClose }: NewOrderModalProps) => {
 
   const isValid =
     brand !== null &&
+    platform !== null &&
     faceValue > 0 &&
     discountPercent >= 0 && discountPercent < 100 &&
     Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_REQUEST_QUANTITY;
 
   const handleSelectBrand = (b: BrandMap) => {
     setBrand(b);
+    // Start on the first site that sells this brand
+    setPlatform(PLATFORM_META.find((p) => b.urls[p.id])?.id ?? null);
     setQuery(b.displayName);
     setIsFocused(false);
   };
@@ -38,14 +43,15 @@ const NewOrderModal = ({ onAddSuccess, onClose }: NewOrderModalProps) => {
     setQuery(q);
     setIsFocused(true);
     setBrand(null);
+    setPlatform(null);
   };
 
   const handleSubmit = async () => {
-    if (!brand) return;
+    if (!brand || !platform) return;
     setIsSaving(true);
     setSaveError(null);
     try {
-      await createRequest({ brand: brand.displayName, brandId: brand.id, faceValue, discountPercent, quantity });
+      await createRequest({ brand: brand.displayName, brandId: brand.id, faceValue, discountPercent, quantity, platform });
       onAddSuccess();
       onClose();
     } catch (err: any) {
@@ -85,6 +91,26 @@ const NewOrderModal = ({ onAddSuccess, onClose }: NewOrderModalProps) => {
                 setIsFocused={setIsFocused}
                 onSelectBrand={handleSelectBrand}
               />
+
+              {brand && (
+                <div className="mb-3">
+                  <label className="form-label d-block" style={labelStyle}>Buy on</label>
+                  <div className="btn-group" role="group" aria-label="Site to buy on">
+                    {PLATFORM_META.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`btn btn-sm ${platform === p.id ? "btn-primary" : "btn-outline-secondary"}`}
+                        onClick={() => setPlatform(p.id)}
+                        disabled={!brand.urls[p.id]}
+                        title={brand.urls[p.id] ? undefined : `${brand.displayName} isn't sold on ${p.label}`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="row g-2">
                 <div className="col-4">

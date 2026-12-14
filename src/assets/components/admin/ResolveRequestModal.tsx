@@ -3,17 +3,10 @@ import {
   declineRequest,
   fulfillRequest,
   maxCardPrice,
-  type CardPlatform,
   type NewCard,
   type PurchaseRequest,
 } from "../../APIs/PurchaseRequestFirestore";
-
-const PLATFORM_LABELS: Record<CardPlatform, string> = {
-  gcx: "GCX",
-  cardcash: "CardCash",
-  carddepot: "CardDepot",
-  other: "Other",
-};
+import { platformLabel } from "../myRequests/OrderCard";
 
 interface ResolveRequestModalProps {
   request: PurchaseRequest;
@@ -28,7 +21,7 @@ const labelStyle = { fontSize: 12, fontWeight: 500 };
 const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestModalProps) => {
   const maxPrice = +maxCardPrice(request.faceValue, request.discountPercent).toFixed(2);
   const [cards, setCards] = useState<NewCard[]>(
-    Array.from({ length: request.quantity }, () => ({ code: "", pin: "", pricePaid: maxPrice, platform: "gcx" as CardPlatform }))
+    Array.from({ length: request.quantity }, () => ({ code: "", pin: "", pricePaid: maxPrice }))
   );
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState<"fulfill" | "decline" | null>(null);
@@ -74,7 +67,7 @@ const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestMod
                   Resolve {request.brand} order
                 </h5>
                 <small className="text-muted">
-                  {request.userEmail} · {request.quantity} × ${request.faceValue} at ≥{request.discountPercent}% off
+                  {request.userEmail} · {platformLabel(request.platform)} · {request.quantity} × ${request.faceValue} at ≥{request.discountPercent}% off
                   (up to ${maxPrice.toFixed(2)} each)
                 </small>
               </div>
@@ -99,15 +92,6 @@ const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestMod
                     {i === 0 && <label className="form-label" style={labelStyle}>Price paid</label>}
                     <input type="number" className="form-control form-control-sm" min={0} step={0.01} value={card.pricePaid}
                       onChange={(e) => updateCard(i, { pricePaid: Number(e.target.value) })} />
-                  </div>
-                  <div className="col-2">
-                    {i === 0 && <label className="form-label" style={labelStyle}>Bought on</label>}
-                    <select className="form-select form-select-sm" value={card.platform}
-                      onChange={(e) => updateCard(i, { platform: e.target.value as CardPlatform })}>
-                      {Object.entries(PLATFORM_LABELS).map(([id, label]) => (
-                        <option key={id} value={id}>{label}</option>
-                      ))}
-                    </select>
                   </div>
                 </div>
               ))}

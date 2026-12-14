@@ -24,6 +24,9 @@ export const MAX_REQUEST_QUANTITY = 10;
 // A cancelled request is deleted, not kept
 export type RequestStatus = "open" | "fulfilled" | "declined";
 
+// The site the user wants the cards bought on
+export type OrderPlatform = "gcx" | "cardcash" | "carddepot";
+
 export interface PurchaseRequest {
   id: string;
   uid: string;
@@ -33,6 +36,7 @@ export interface PurchaseRequest {
   faceValue: number;
   discountPercent: number; // the minimum discount the user wants
   quantity: number;
+  platform: OrderPlatform;
   status: RequestStatus;
   adminNote?: string; // only set when the admin declines
   cardIds?: string[];
@@ -46,9 +50,8 @@ export interface RequestFormData {
   faceValue: number;
   discountPercent: number;
   quantity: number;
+  platform: OrderPlatform;
 }
-
-export type CardPlatform = "gcx" | "cardcash" | "carddepot" | "other";
 
 export interface PurchasedGiftcard {
   id: string;
@@ -56,13 +59,13 @@ export interface PurchasedGiftcard {
   brand: string;
   faceValue: number;
   pricePaid: number;
-  platform: CardPlatform;
+  platform: OrderPlatform;
   code: string;
   pin: string;
   purchasedAt: Timestamp;
 }
 
-export type NewCard = Pick<PurchasedGiftcard, "code" | "pin" | "pricePaid" | "platform">;
+export type NewCard = Pick<PurchasedGiftcard, "code" | "pin" | "pricePaid">;
 
 // The most a card can cost and still meet the order's discount
 export const maxCardPrice = (faceValue: number, discountPercent: number) =>
@@ -148,6 +151,7 @@ export const fulfillRequest = async (
       requestId: request.id,
       brand: request.brand,
       faceValue: request.faceValue,
+      platform: request.platform,
       purchasedAt: serverTimestamp(),
     });
     return ref.id;

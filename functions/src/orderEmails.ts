@@ -26,6 +26,7 @@ interface Order {
   faceValue: number;
   discountPercent: number;
   quantity: number;
+  platform?: string;
   status: "open" | "fulfilled" | "declined";
   adminNote?: string;
 }
@@ -35,10 +36,15 @@ const escapeHtml = (s: string) =>
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
   })[c] as string);
 
+const PLATFORM_LABELS: Record<string, string> = {
+  gcx: "GCX", cardcash: "CardCash", carddepot: "CardDepot",
+};
+
 const summary = (o: Order) =>
   `${o.quantity} × $${o.faceValue} ${escapeHtml(o.brand)} ` +
   `gift card${o.quantity === 1 ? "" : "s"} at ` +
-  `${o.discountPercent}% off or better`;
+  `${o.discountPercent}% off or better` +
+  (o.platform ? ` on ${PLATFORM_LABELS[o.platform] ?? escapeHtml(o.platform)}` : "");
 
 const layout = (title: string, body: string) => `
   <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Timestamp } from "firebase/firestore";
 import { fetchAllRequests, type PurchaseRequest, type RequestStatus } from "../../APIs/PurchaseRequestFirestore";
 import { StatusBadge } from "../myRequests/OrderCard";
+import { platformLabel } from "../myRequests/OrderCard";
 import ResolveRequestModal from "./ResolveRequestModal";
 
 type Filter = RequestStatus | "all";
@@ -108,6 +109,7 @@ const AdminRequestsPage = () => {
                   <th className="ps-3">User</th>
                   <th>Brand</th>
                   <th>Order</th>
+                  <th>Platform</th>
                   <th>Status</th>
                   <th />
                 </tr>
@@ -121,6 +123,7 @@ const AdminRequestsPage = () => {
                     </td>
                     <td style={{ textTransform: "capitalize", fontWeight: 600 }}>{r.brand}</td>
                     <td>{r.quantity} × ${r.faceValue} <span className="text-muted">at ≥{r.discountPercent}%</span></td>
+                    <td>{platformLabel(r.platform)}</td>
                     <td><StatusBadge status={r.status} /></td>
                     <td className="text-end pe-3">
                       {r.status === "open" && (

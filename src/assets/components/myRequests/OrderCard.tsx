@@ -1,6 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { type PurchaseRequest, type PurchasedGiftcard, type RequestStatus } from "../../APIs/PurchaseRequestFirestore";
 import { getBrandInitials } from "../GiftcardAlertCard";
+import { PLATFORM_META } from "../createGiftcardAlert/formTypes";
 import OrderCardRows from "./OrderCardRows";
 
 function formatDate(ts?: Timestamp | null): string {
@@ -33,6 +34,17 @@ interface OrderCardProps {
   tourTargets?: boolean;
 }
 
+export const platformLabel = (id?: string) => PLATFORM_META.find((p) => p.id === id)?.label ?? "—";
+
+const Field = ({ label, value }: { label: string; value: string }) => (
+  <div className="col-6 col-md-3">
+    <div style={{ background: "#f8f9fa", borderRadius: 8, padding: "8px 12px" }}>
+      <div style={{ fontSize: 11, color: "#6c757d", marginBottom: 2 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 600 }}>{value}</div>
+    </div>
+  </div>
+);
+
 const OrderCard = ({ order, cards, onCancel, tourTargets }: OrderCardProps) => {
   const tour = (name: string) => (tourTargets ? name : undefined);
   const declined = order.status === "declined";
@@ -50,14 +62,14 @@ const OrderCard = ({ order, cards, onCancel, tourTargets }: OrderCardProps) => {
             </div>
             <div>
               <div style={{ fontWeight: 600, fontSize: 15, textTransform: "capitalize" }}>{order.brand}</div>
-              <div style={{ fontSize: 12, color: "#6c757d" }}>
-                Ordered {formatDate(order.createdAt)} · {order.quantity} × ${order.faceValue} at ≥{order.discountPercent}% off
-                {order.resolvedAt && ` · ${STATUS_META[order.status].label.toLowerCase()} ${formatDate(order.resolvedAt)}`}
-              </div>
+              <div style={{ fontSize: 12, color: "#6c757d" }}>Ordered {formatDate(order.createdAt)}</div>
             </div>
           </div>
 
           <div className="d-flex align-items-center gap-2" data-tour={tour("order-status")}>
+            {order.resolvedAt && (
+              <span style={{ fontSize: 12, color: "#6c757d" }}>{formatDate(order.resolvedAt)}</span>
+            )}
             <StatusBadge status={order.status} />
             {order.status === "open" && (
               <button
@@ -69,6 +81,13 @@ const OrderCard = ({ order, cards, onCancel, tourTargets }: OrderCardProps) => {
               </button>
             )}
           </div>
+        </div>
+
+        <div className="row g-2 mb-3">
+          <Field label="Card value" value={`$${order.faceValue}`} />
+          <Field label="Quantity" value={String(order.quantity)} />
+          <Field label="Min discount" value={`${order.discountPercent}% off`} />
+          <Field label="Platform" value={platformLabel(order.platform)} />
         </div>
 
         {order.adminNote && (
