@@ -2,7 +2,7 @@
 
 VIGILA is a full-stack alerting platform that watches the markets and the gift card resale sites so you don't have to. It combines a stock volume/price alert system with a gift card discount scraper, and notifies you by email the moment something crosses your threshold.
 
-**Live app:** [vigila-d6c82.web.app](https://vigila-d6c82.web.app)
+**Live app:** [vigilasolutions.web.app](https://vigilasolutions.web.app)
 
 ## What it does
 

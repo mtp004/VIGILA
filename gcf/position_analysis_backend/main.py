@@ -183,19 +183,22 @@ def solve_optimal_leverage(cash, drawdown_dollars, sigma, mu_arith, margin_rate,
 
 # ---------- HTTP entrypoint ----------
 
+ALLOWED_ORIGIN = "https://vigilasolutions.web.app"
+
+
 @functions_framework.http
 def position_sizing(request):
     # CORS preflight
     if request.method == "OPTIONS":
         headers = {
-            "Access-Control-Allow-Origin": "https://vigila-d6c82.web.app",
+            "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
             "Access-Control-Allow-Methods": "POST",
             "Access-Control-Allow-Headers": "Content-Type, Authorization",
             "Access-Control-Max-Age": "3600",
         }
         return ("", 204, headers)
 
-    cors_headers = {"Access-Control-Allow-Origin": "https://vigila-d6c82.web.app"}
+    cors_headers = {"Access-Control-Allow-Origin": ALLOWED_ORIGIN}
 
     # 1. Verify Firebase auth token
     auth_header = request.headers.get("Authorization", "")

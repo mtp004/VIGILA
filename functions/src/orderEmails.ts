@@ -18,7 +18,7 @@ import nodemailer from "nodemailer";
 const GMAIL_APP_PASSWORD = defineSecret("GMAIL_APP_PASSWORD");
 const SENDER_EMAIL = defineString("SENDER_EMAIL");
 
-const APP_URL = "https://vigila-d6c82.web.app";
+const APP_URL = "https://vigilasolutions.web.app";
 
 interface Order {
   uid: string;
