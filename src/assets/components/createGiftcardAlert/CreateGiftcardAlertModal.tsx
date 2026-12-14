@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createAlert, updateAlert, type AlertFormData, type BrandMap, type GiftCardAlert } from "../../APIs/GiftcardFirestore";
 import { useBrandSearch } from "../../../hooks/useBrandSearch";
 import { type FormData, DEFAULT_FORM } from "./formTypes";
@@ -48,8 +48,14 @@ function autoTriggerInputsChanged(alert: GiftCardAlert, payload: AlertFormData):
 }
 
 const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: CreateAlertModalProps) => {
-  const { query, setQuery, suggestions, loading, error, isFocused, setIsFocused, clearSearch } =
+  const { query, setQuery, suggestions, loading, error, isFocused, setIsFocused } =
     useBrandSearch();
+
+  // When editing, start with the saved brand in the input, already selected
+  useEffect(() => {
+    if (editingAlert) setQuery(editingAlert.brand);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormData>(
@@ -111,7 +117,8 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
         carddepot: !!b.urls.carddepot,
       },
     }));
-    clearSearch();
+    setQuery(b.displayName);
+    setIsFocused(false);
   };
 
   const handleSelectCustom = (name: string) => {
@@ -121,7 +128,15 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
       urls: DEFAULT_FORM.urls,
       platforms: DEFAULT_FORM.platforms,
     }));
-    clearSearch();
+    setQuery(name);
+    setIsFocused(false);
+  };
+
+  // Typing after a selection drops it, so the user has to pick again
+  const handleQueryChange = (q: string) => {
+    setQuery(q);
+    setIsFocused(true); // reopen the suggestions, which a pick closed
+    setForm((prev) => (prev.brand ? { ...prev, brand: "" } : prev));
   };
 
   const handleCriteriaChange = (field: string, value: number) => {
@@ -212,7 +227,7 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
                 <Step1Brand
                   brand={form.brand}
                   query={query}
-                  setQuery={setQuery}
+                  setQuery={handleQueryChange}
                   suggestions={suggestions}
                   loading={loading}
                   error={error}

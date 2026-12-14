@@ -37,17 +37,30 @@ const Step1Brand = ({
           </div>
         ) : (
           <>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="e.g. Nike, Amazon, Starbucks…"
-              value={query}
-              autoFocus
-              autoComplete="off"
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-            />
+            <div className="position-relative">
+              <input
+                type="text"
+                className="form-control"
+                placeholder="e.g. Nike, Amazon, Starbucks…"
+                value={query}
+                autoFocus
+                autoComplete="off"
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                style={brand ? { paddingRight: "2.25rem" } : undefined}
+                aria-describedby={brand ? "brand-selected-check" : undefined}
+              />
+              {brand && (
+                <i
+                  id="brand-selected-check"
+                  className="bi bi-check-lg text-success position-absolute top-50 translate-middle-y"
+                  style={{ right: 12, fontSize: 18, pointerEvents: "none" }}
+                  role="img"
+                  aria-label="Brand selected"
+                />
+              )}
+            </div>
 
             {error && (
               <div className="text-danger mt-1" style={{ fontSize: 12 }}>
@@ -55,7 +68,7 @@ const Step1Brand = ({
               </div>
             )}
 
-            {isFocused && trimmed && (
+            {isFocused && trimmed && !brand && (
               <div
                 className="list-group position-absolute w-100 mt-1"
                 style={{ zIndex: 1000, maxHeight: 170, overflowY: "auto" }}
@@ -89,12 +102,6 @@ const Step1Brand = ({
           </>
         )}
       </div>
-
-      {brand && (
-        <div style={{ fontSize: 13 }}>
-          Selected: <strong>{brand}</strong>
-        </div>
-      )}
     </div>
   );
 };
