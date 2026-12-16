@@ -85,6 +85,12 @@ async def fetch_page(url: str, context=None) -> str:
                 await browser.close()
             return html
 
+def is_out_of_stock(html: str) -> bool:
+    """GCX shows "Sorry, we're all sold out!" in a _soldOutText_ element when a brand has no listings."""
+    soup = BeautifulSoup(html, "html.parser")
+    return soup.find(class_=lambda x: x and "_soldOutText_" in x) is not None
+
+
 def parse_html_discounts(html: str) -> list[dict]:
     """Parse gift card denominations, discounts, and sale prices from GCX HTML."""
     soup = BeautifulSoup(html, "html.parser")

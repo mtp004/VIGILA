@@ -19,7 +19,8 @@ def count_platform_results(scraped_results: list) -> dict:
         website = res["website"]
         if website not in counts:
             continue
-        if res["discounts"]:
+        # An out-of-stock page loaded and parsed fine; the brand just has no cards
+        if res["discounts"] or res.get("out_of_stock"):
             counts[website]["success"] += 1
         else:
             counts[website]["failed"] += 1

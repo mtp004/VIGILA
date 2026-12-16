@@ -13,8 +13,11 @@ except ImportError:
 
 try:
     from carddepot_scraper import parse_html_discounts as parse_carddepot, fetch_page
+    from carddepot_scraper import is_out_of_stock as carddepot_out_of_stock
     from gcx_scraper import parse_html_discounts as parse_gcx, load_gcx_session, save_gcx_session
+    from gcx_scraper import is_out_of_stock as gcx_out_of_stock
     from cardcash_scraper import parse_html_discounts as parse_cardcash
+    from cardcash_scraper import is_out_of_stock as cardcash_out_of_stock
 except ImportError as e:
     print(f"[-] Module loading error: Ensure scraper scripts are in this directory. Details: {e}")
     sys.exit(1)
@@ -58,6 +61,13 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
             if discounts:
                 print(f"[+] Successfully scraped {len(discounts)} discounts for [{website.upper()}] {url}")
                 return {"url": url, "website": website, "discounts": discounts}
+
+            # A sold-out brand is a real answer, not a failed load: no retries
+            out_of_stock = {"carddepot": carddepot_out_of_stock, "gcx": gcx_out_of_stock,
+                            "cardcash": cardcash_out_of_stock}.get(website)
+            if out_of_stock and out_of_stock(html):
+                print(f"[+] Out of stock: [{website.upper()}] {url}")
+                return {"url": url, "website": website, "discounts": [], "out_of_stock": True}
         except Exception as e:
             print(f"[-] Attempt {attempt + 1}/{max_attempts} failed for {url}: {e}")
 

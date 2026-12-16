@@ -37,6 +37,13 @@ async def fetch_page(url: str, context=None) -> str:
                 await browser.close()
             return html
         
+def is_out_of_stock(html: str) -> bool:
+    """CardDepot greys out the brand's own card in its header (.brand-meta) and labels it
+    "Out of Stock". Greyed cards elsewhere on the page are other brands, so they don't count."""
+    soup = BeautifulSoup(html, "html.parser")
+    return soup.select_one(".brand-meta figure.card--disabled") is not None
+
+
 def parse_html_discounts(html: str) -> list[dict]:
     soup = BeautifulSoup(html, "html.parser")
     cards = []

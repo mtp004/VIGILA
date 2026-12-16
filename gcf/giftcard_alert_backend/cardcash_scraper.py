@@ -37,6 +37,12 @@ async def fetch_page(url: str, context=None) -> str:
                 await browser.close()
             return html
 
+def is_out_of_stock(html: str) -> bool:
+    """CardCash replaces the listing table with "Out of Stock. Check out our other great deals!"."""
+    text = BeautifulSoup(html, "html.parser").get_text(" ", strip=True).lower()
+    return "out of stock. check out our other great deals" in text
+
+
 def parse_html_discounts(html: str) -> list[dict]:
     """Parse gift card denominations, discounts, and sale prices from CardCash HTML."""
     soup = BeautifulSoup(html, "html.parser")
