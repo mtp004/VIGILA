@@ -12,6 +12,7 @@ const MyRequestsPage = lazy(() => import('./myRequests/MyRequestsPage'))
 const SettingsPage = lazy(() => import('./SettingsPage'))
 const AdminLayout = lazy(() => import('./admin/AdminLayout'))
 const AdminRequestsPage = lazy(() => import('./admin/AdminRequestsPage'))
+const AdminSystemPage = lazy(() => import('./admin/AdminSystemPage'))
 
 const loading = (
   <div className="d-flex justify-content-center align-items-center min-vh-100">
@@ -36,6 +37,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="requests" replace /> },
       { path: 'requests', element: <AdminRequestsPage /> },
+      { path: 'system', element: <AdminSystemPage /> },
     ],
   },
   {

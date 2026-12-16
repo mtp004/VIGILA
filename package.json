@@ -12,6 +12,7 @@
   "dependencies": {
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.2",
+    "croner": "^11.1.0",
     "firebase": "^12.3.0",
     "lodash": "^4.17.21",
     "react": "^19.1.1",

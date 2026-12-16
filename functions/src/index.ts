@@ -80,3 +80,4 @@ export const cleanupOrphanedVolumeProfileCache = onDocumentDeleted(
 );
 
 export {emailAdminOnNewOrder, emailUserOnOrderResolved} from "./orderEmails.js";
+export {syncGiftcardSchedule} from "./scheduleSync.js";

@@ -44,6 +44,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // When the gift card check runs. Everyone signed in sees it (for the countdown);
+    // only the admin edits it, and a function copies it to Cloud Scheduler.
+    // The sync function writes its status fields back with the Admin SDK.
+    match /system/giftcard_schedule {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.cron is string
+        && request.resource.data.cron.size() > 0
+        && request.resource.data.cron.size() <= 100
+        && request.resource.data.timeZone is string;
+    }
+
     // A user's requests for the admin to buy gift cards. Catalog brands only.
     match /purchase_requests/{requestId} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);

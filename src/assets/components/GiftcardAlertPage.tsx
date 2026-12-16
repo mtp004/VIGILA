@@ -4,6 +4,7 @@ import { type GiftCardAlert } from "../APIs/GiftcardFirestore";
 import CreateGiftcardAlertModal from "./createGiftcardAlert/CreateGiftcardAlertModal";
 import GiftcardAlertCard from "./GiftcardAlertCard";
 import { type DashboardOutletContext, GIFTCARD_ALERT_LIMIT } from "./Dashboard";
+import NextCheckTimer from "./NextCheckTimer";
 import Tour, { TourButton, useFirstVisitTour, type TourStep } from "./Tour";
 
 const TOUR_STEPS: TourStep[] = [
@@ -43,6 +44,12 @@ const TOUR_STEPS: TourStep[] = [
     target: "card-platforms",
     title: "Sites being watched",
     body: "Each badge is a site. Green with a check means a matching deal is live there now; grey means that site is off for this alert. Click a badge to open the site.",
+    skipIfMissing: true,
+  },
+  {
+    target: "next-check",
+    title: "Next check",
+    body: "When Vigila next checks the sites for your alerts. Emails go out a few minutes after a check starts.",
     skipIfMissing: true,
   },
   {
@@ -93,12 +100,15 @@ const GiftcardAlertPage = () => {
   return (
     <div className="vh-100 d-flex flex-column">
       <div className="d-flex justify-content-between align-items-center p-3 pb-0">
-        <h3 className="mb-0">
-          Giftcard alerts{" "}
-          <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }} data-tour="alert-count">
-            ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
-          </span>
-        </h3>
+        <div className="d-flex align-items-center flex-wrap gap-2">
+          <h3 className="mb-0">
+            Giftcard alerts{" "}
+            <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }} data-tour="alert-count">
+              ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
+            </span>
+          </h3>
+          {alerts.length > 0 && <NextCheckTimer />}
+        </div>
         <div className="d-flex align-items-center gap-2">
           <TourButton onClick={() => setTourOpen(true)} />
           <button className="btn btn-primary btn-sm" data-tour="new-alert"
