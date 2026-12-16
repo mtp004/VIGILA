@@ -8,7 +8,6 @@ from playwright.async_api import async_playwright
 #     "sale_price":   sale,
 #     "savings":      round(face - sale, 2),
 GCX_SESSION_DOC = ("app_config", "gcx_session")
-GCX_BUYER_PROTECTION_FEE = 3.0  # GCX charges this on every purchase
  
  
 def load_gcx_session(db) -> dict | None:
@@ -90,40 +89,40 @@ def parse_html_discounts(html: str) -> list[dict]:
     """Parse gift card denominations, discounts, and sale prices from GCX HTML."""
     soup = BeautifulSoup(html, "html.parser")
     cards = []
-    
-    # 1. Target all individual gift card rows using a partial CSS class match
-    # (Using lambda allows us to bypass the volatile trailing random hashes)
-    # Match on the stable part of the CSS-module class names: GCX's rebuild (Nov 2026) changed
-    # "grouped-listing_listingRow__..." to "_listingRow_f01af_17"; "listingRow_" matches both
-    # and not the separate "_listingRowMobile_" rows.
-    rows = soup.find_all("div", class_=lambda x: x and "listingRow_" in x)
-    
+
+    def cell(row, col_cls, field_cls):
+        # CSS-module class names end in random hashes ("_colValue_15t63_41"), so match the stable part
+        td = row.find("td", class_=lambda x: x and col_cls in x)
+        return td.find(class_=lambda x: x and field_cls in x) if td else None
+
+    def money(text):
+        return float(text.replace("$", "").replace(",", "").strip())
+
+    # GCX's Dec 2026 rebuild: one <tr class="_row_..."> per listing with Card Value,
+    # Discount and You Pay cells. The discount and price already include GCX's fees.
+    rows = soup.find_all("tr", class_=lambda x: x and "_row_" in x)
+
     for item in rows:
         try:
-            # 2. Extract values based on sequential order and specific classes
-            value_divs = item.find_all("div", class_=lambda x: x and "value_" in x)
-            disc_div = item.find("div", class_=lambda x: x and "discount_" in x)
-            
-            # Ensure we found all required fields before unpacking
-            if len(value_divs) >= 2 and disc_div:
-                face_text = value_divs[0].get_text()  # First match is Face Value
-                sale_text = value_divs[1].get_text()  # Second match is Sale Price
-                disc_text = disc_div.get_text()
-                
-                # 3. Clean strings and normalize into floating-point numbers
-                face = float(face_text.replace("$", "").replace(",", "").strip())
-                pct  = round(float(disc_text.replace("% OFF", "").replace("% off", "").strip()) - GCX_BUYER_PROTECTION_FEE, 2)
-                sale = float(sale_text.replace("$", "").replace(",", "").strip())
-                
-                cards.append({
-                    "site":         "gcx",
-                    "face_value":   face,
-                    "discount_pct": pct,
-                    "sale_price":   sale,
-                    "savings":      round(face - sale, 2),
-                })
+            face_el = cell(item, "_colValue_", "_value_")
+            disc_el = cell(item, "_colDiscount_", "_discount_")
+            sale_el = cell(item, "_colPrice_", "_value_")
+            if not (face_el and disc_el and sale_el):
+                continue
+
+            face = money(face_el.get_text())
+            pct = round(float(disc_el.get_text().lower().replace("% off", "").strip()), 2)
+            sale = money(sale_el.get_text())
+
+            cards.append({
+                "site":         "gcx",
+                "face_value":   face,
+                "discount_pct": pct,
+                "sale_price":   sale,
+                "savings":      round(face - sale, 2),
+            })
         except (AttributeError, ValueError, IndexError):
             # Skip rows if data is corrupt or formatting changes mid-render
             continue
- 
+
     return sorted(cards, key=lambda c: c["face_value"], reverse=True)
