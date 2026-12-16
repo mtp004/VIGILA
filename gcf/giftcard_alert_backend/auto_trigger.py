@@ -26,7 +26,7 @@ RUN_DEADLINE_SECONDS = 540          # service timeout is 600s
 MIN_RECOMPUTE_SECONDS = 30          # skip if less than this is left before the deadline
 LOOKBACK_DAYS = {"1m": 365, "3m": 365, "6m": 548}  # 6m needs 18 months for rare deals; others skip stale data
 DAY_TZ = "America/New_York"
-STATE_DOC = ("app_config", "giftcard_auto_trigger")
+STATE_DOC = ("system", "giftcard_auto_trigger")
 
 
 def count_episodes(series: list[float | None], x: float) -> int:
