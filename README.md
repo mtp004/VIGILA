@@ -86,7 +86,7 @@ The email-sending functions expect:
 
 ```
 SENDER_EMAIL=your-gmail-address
-APP_PASSWORD=your-gmail-app-password
+GMAIL_APP_PASSWORD=your-gmail-app-password
 ```
 
 ## Deployment

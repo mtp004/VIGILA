@@ -5,7 +5,7 @@ from html import escape
 from email.mime.text import MIMEText
 
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
-APP_PASSWORD = os.environ.get("APP_PASSWORD")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 PLATFORMS = [
     "gcx",
@@ -131,7 +131,7 @@ def alert_admin_on_failure(db, platform_results: dict,
         return False
 
     admin_email = get_admin_email(db)
-    if not admin_email or not SENDER_EMAIL or not APP_PASSWORD:
+    if not admin_email or not SENDER_EMAIL or not GMAIL_APP_PASSWORD:
         print("[admin_diagnostic] Missing email config — skipping alert.")
         return False
 
@@ -160,7 +160,7 @@ def alert_admin_on_failure(db, platform_results: dict,
 
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(SENDER_EMAIL, APP_PASSWORD)
+            smtp.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
             smtp.send_message(msg)
         print(f"[admin_diagnostic] Alert sent to {admin_email} — {subject}")
         return True

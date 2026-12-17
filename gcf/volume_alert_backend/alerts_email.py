@@ -6,7 +6,7 @@ import pytz
 
 ny_tz = pytz.timezone('America/New_York')
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
-APP_PASSWORD = os.environ.get("APP_PASSWORD")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 def send_alert_email(email, alert_symbols, stock_data, pct_threshold, session_date=None, revision=False):
     if not alert_symbols:
@@ -70,5 +70,5 @@ def send_alert_email(email, alert_symbols, stock_data, pct_threshold, session_da
     msg['To'] = email
 
     with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
-        smtp.login(SENDER_EMAIL, APP_PASSWORD)
+        smtp.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
         smtp.send_message(msg)

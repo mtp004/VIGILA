@@ -20,13 +20,13 @@ if not firebase_admin._apps:
 db = firestore.client()
 
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
-APP_PASSWORD = os.environ.get("APP_PASSWORD")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 app = FastAPI()
 
 
 def send_giftcard_email(to_email: str, alert_reports: list[dict]) -> bool:
-    if not to_email or not SENDER_EMAIL or not APP_PASSWORD:
+    if not to_email or not SENDER_EMAIL or not GMAIL_APP_PASSWORD:
         return False
         
     # 1. Extract unique brand names for the subject line
@@ -61,7 +61,7 @@ def send_giftcard_email(to_email: str, alert_reports: list[dict]) -> bool:
 
     try:
         with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
-            smtp.login(SENDER_EMAIL, APP_PASSWORD)
+            smtp.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
             smtp.send_message(msg)
         return True
     except Exception as e:
