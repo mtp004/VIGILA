@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import type { ReactNode } from 'react'; // Use type-only import
-import { onAuthStateChanged} from 'firebase/auth';
+import { onIdTokenChanged, signOut } from 'firebase/auth';
 import type {User} from 'firebase/auth';
 import { Navigate} from 'react-router-dom';
 import { auth } from '../../firebase'
+import { isSessionExpired, SESSION_EXPIRED_MESSAGE } from '../auth/sessionExpiry'
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -12,9 +13,16 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [expired, setExpired] = useState<boolean>(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user: User | null) => {
+    // onIdTokenChanged also fires on the hourly token refresh, so an open tab gets checked too.
+    const unsubscribe = onIdTokenChanged(auth, async (user: User | null) => {
+      if (user && await isSessionExpired(user)) {
+        setExpired(true);
+        await signOut(auth); // fires this listener again with null
+        return;
+      }
       setUser(user);
       setLoading(false);
     });
@@ -29,7 +37,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
   
-  return user ? <>{children}</> : <Navigate to="/login?redirect=dashboard"/>;
+  return user ? <>{children}</> : <Navigate to="/login?redirect=dashboard" state={expired ? { message: SESSION_EXPIRED_MESSAGE } : undefined}/>;
 };
 
 export default ProtectedRoute;
