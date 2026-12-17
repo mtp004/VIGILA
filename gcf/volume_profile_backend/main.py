@@ -142,11 +142,6 @@ def check_volume_profile_alerts(request):
                 "poc": vp["poc"],
                 "vah": vp["vah"],
             }
-        else:
-            print(
-                f"[{symbol}] No zone change (zone={to_zone}, price={current_price}, "
-                f"VAL={vp['val']} POC={vp['poc']} VAH={vp['vah']})"
-            )
 
     if not triggered_symbols:
         return f"Processed {len(all_symbols)} symbols, no alerts", 200

@@ -57,3 +57,28 @@ def test_alert_sort_key_handles_bad_created_at(monkeypatch):
     new = {"createdAt": datetime(2026, 6, 1, tzinfo=timezone.utc)}
     alerts = [{"createdAt": "not a date"}, new, {}, old]
     assert sorted(alerts, key=main.created_at)[:2] == [old, new]
+
+
+def test_alert_updates_committed_in_batches_of_500(monkeypatch):
+    import sys, types
+    fake_admin = types.ModuleType("firebase_admin")
+    fake_admin._apps = {"default": object()}
+    fake_admin.firestore = types.SimpleNamespace(client=lambda: None, SERVER_TIMESTAMP=None)
+    fake_admin.auth = types.SimpleNamespace()
+    monkeypatch.setitem(sys.modules, "firebase_admin", fake_admin)
+    monkeypatch.delitem(sys.modules, "main", raising=False)
+    import main
+
+    batches = []
+
+    class FakeBatch:
+        def __init__(self): self.writes = 0
+        def update(self, ref, fields): self.writes += 1
+        def commit(self): batches.append(self.writes)
+
+    db = types.SimpleNamespace(batch=FakeBatch)
+    main.commit_in_chunks(db, [(i, {}) for i in range(1201)])
+    assert batches == [500, 500, 201]
+    batches.clear()
+    main.commit_in_chunks(db, [])
+    assert batches == []

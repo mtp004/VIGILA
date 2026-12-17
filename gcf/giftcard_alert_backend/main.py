@@ -1,10 +1,7 @@
-import os
 import time
 import uuid
 import asyncio
-import smtplib
 from datetime import datetime, timezone
-from email.mime.text import MIMEText
 from fastapi import FastAPI, HTTPException, Response
 import firebase_admin
 from firebase_admin import firestore, auth
@@ -13,20 +10,19 @@ from admin_diagnostic import count_platform_results, alert_admin_on_failure
 from giftcard_catalog import load_url_to_brand
 from listing_history import build_listing_rows, write_listing_rows
 import auto_trigger
+from gmail import email_configured, send_html_email
 import traceback
 
 if not firebase_admin._apps:
     firebase_admin.initialize_app()
 db = firestore.client()
 
-SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
-GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 app = FastAPI()
 
 
 def send_giftcard_email(to_email: str, alert_reports: list[dict]) -> bool:
-    if not to_email or not SENDER_EMAIL or not GMAIL_APP_PASSWORD:
+    if not to_email or not email_configured():
         return False
         
     # 1. Extract unique brand names for the subject line
@@ -53,16 +49,8 @@ def send_giftcard_email(to_email: str, alert_reports: list[dict]) -> bool:
     html_body = "".join(html_snippets)
     html_body += "<br><p>Happy Savings,<br>Vigila Team</p>"
     
-    # 3. Package and dispatch the email message
-    msg = MIMEText(html_body, 'html')
-    msg['Subject'] = subject
-    msg['From'] = SENDER_EMAIL
-    msg['To'] = to_email
-
     try:
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
-            smtp.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
-            smtp.send_message(msg)
+        send_html_email(to_email, subject, html_body)
         return True
     except Exception as e:
         print(f"SMTP error: {e}")
@@ -100,6 +88,18 @@ def load_giftcard_alert_limit(db) -> int:
     return DEFAULT_GIFTCARD_ALERT_LIMIT
 
 
+FIRESTORE_BATCH_LIMIT = 500
+
+
+def commit_in_chunks(db, updates: list, size: int = FIRESTORE_BATCH_LIMIT) -> None:
+    """Applies (doc_ref, fields) updates in batches, since one batch allows at most 500 writes."""
+    for start in range(0, len(updates), size):
+        batch = db.batch()
+        for doc_ref, fields in updates[start:start + size]:
+            batch.update(doc_ref, fields)
+        batch.commit()
+
+
 def created_at(alert: dict) -> datetime:
     """Sort key for an alert; anything that isn't a timestamp sorts last."""
     value = alert.get("createdAt")
@@ -109,7 +109,7 @@ def created_at(alert: dict) -> datetime:
 @app.post("/run-giftcard-alerts")
 async def trigger_giftcard_alerts():
     try:
-        print("\n--- STARTING GIFT CARD ALERT RUN ---")
+        print("--- STARTING GIFT CARD ALERT RUN ---")
         run_started = time.monotonic()
         run_id = str(uuid.uuid4())
         run_ts = datetime.now(timezone.utc)
@@ -150,7 +150,7 @@ async def trigger_giftcard_alerts():
                 brand_user_alerts.setdefault(data["brand"], {}).setdefault(uid, {})[alert_id] = data
 
         if not brand_user_alerts:
-            print("[DEBUG] No active alerts found in database.")
+            print("No active alerts.")
             return {"status": "success", "message": "No active alerts to process."}
 
         # Collect unique URLs
@@ -178,7 +178,7 @@ async def trigger_giftcard_alerts():
         url_results = {}
         for res in scraped_results:
             url_results[res["url"]] = {"website": res["website"], "discounts": res["discounts"]}
-            print(f"[DEBUG] Scraped '{res['url']}' via {res['website']} (Found {len(res['discounts'])} cards)")
+            print(f"[SCRAPED] {res['website']}: {len(res['discounts'])} cards, {res['url']}")
 
         # If patience can't be read, alerts fall back to manual triggers
         try:
@@ -196,11 +196,9 @@ async def trigger_giftcard_alerts():
                     alert_data.update(recomputed.get(f"users/{uid}/giftcard_alerts/{alert_id}", {}))
 
         emails_to_send = {}
-        updates_batch = db.batch()
+        alert_updates = []
 
         for brand, users_dict in brand_user_alerts.items():
-            print(f"\n[DEBUG] Processing evaluation loop for Brand: '{brand}'")
-            
             for uid, alerts_map in users_dict.items():
                 for alert_id, alert_data in alerts_map.items():
                     min_discount = auto_trigger.effective_trigger(alert_data, user_patience.get(uid, "manual"))
@@ -209,11 +207,7 @@ async def trigger_giftcard_alerts():
                     platforms_toggle = alert_data.get("platforms", {})
 
                     previously_satisfied = set(alert_data.get("satisfied_by", []))
-                    print(f"  -> Alert ID: {alert_id} for User: {uid}")
-                    print(f"     Criteria: min_discount={min_discount}%, range=[${min_val}, ${max_val}]")
-                    print(f"     Allowed platforms toggle: {platforms_toggle}")
-                    print(f"     Previously satisfied in DB: {previously_satisfied}")
-                    
+
                     triggered_cards = []
                     satisfied_platforms = set()
 
@@ -224,7 +218,6 @@ async def trigger_giftcard_alerts():
                         result = url_results[url]
                         website = result["website"]
                         is_allowed = platforms_toggle.get(website, {}).get("active", True)
-                        print(f"     Checking platform: '{website}' | Allowed? {is_allowed}")
                         if not is_allowed:
                             continue
                         for card in result["discounts"]:
@@ -237,8 +230,7 @@ async def trigger_giftcard_alerts():
                                 triggered_cards.append({**card, "website": website})
                                 satisfied_platforms.add(website)
                                 
-                    print(f"     Currently satisfied this run: {satisfied_platforms}")
-                    
+
                     update_payload = {
                         "lastCheckedAt": firestore.SERVER_TIMESTAMP,
                         "satisfied_by": list(satisfied_platforms)
@@ -249,15 +241,13 @@ async def trigger_giftcard_alerts():
                         website = platform_name
                         update_payload[f"platforms.{website}.highest_discount"] = highest_discounts_this_alert.get(website)
                     doc_ref = db.collection("users").document(uid).collection("giftcard_alerts").document(alert_id)
-                    updates_batch.update(doc_ref, update_payload)
+                    alert_updates.append((doc_ref, update_payload))
 
                     newly_satisfied = satisfied_platforms - previously_satisfied
                     newly_triggered_cards = [c for c in triggered_cards if c["website"] in newly_satisfied]
-                    
-                    print(f"     Set math result (newly_satisfied): {newly_satisfied}")
-                    print(f"     Number of cards in newly_triggered_cards: {len(newly_triggered_cards)}")
 
                     if newly_triggered_cards:
+                        print(f"[MATCH] {brand} alert {alert_id}: {len(newly_triggered_cards)} new cards on {sorted(newly_satisfied)}")
                         newly_triggered_cards.sort(key=lambda x: x["discount_pct"], reverse=True)
                         
                         if uid not in emails_to_send:
@@ -282,10 +272,8 @@ async def trigger_giftcard_alerts():
                         }
                         
                         emails_to_send[uid].append(report_metadata)
-                    else:
-                        print("     [SKIP] No email snippet built (No new platforms crossed threshold).")
 
-        updates_batch.commit()
+        commit_in_chunks(db, alert_updates)
 
         users_emailed = 0
         for uid, alert_reports in emails_to_send.items():
@@ -300,7 +288,7 @@ async def trigger_giftcard_alerts():
             except Exception as e:
                 print(f"Failed to fetch or email user {uid}: {e}")
 
-        print(f"--- RUN FINISHED: Emailed {users_emailed} users ---\n")
+        print(f"--- RUN FINISHED: checked {len(alert_updates)} alerts, emailed {users_emailed} users ---")
         alert_admin_on_failure(db, platform_results, bq_error, auto_trigger_report)
         return {
             "status": "success",

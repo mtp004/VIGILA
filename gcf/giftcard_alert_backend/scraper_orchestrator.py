@@ -67,7 +67,6 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
 
     for attempt in range(max_attempts):
         try:
-            print(f"[*] Firing async connection for: [{website.upper()}] {url} (attempt {attempt + 1}/{max_attempts})")
             html = await fetch_page(url, context)
             
             if website == "carddepot":
@@ -80,7 +79,6 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
                 discounts = []
 
             if discounts:
-                print(f"[+] Successfully scraped {len(discounts)} discounts for [{website.upper()}] {url}")
                 return {"url": url, "website": website, "discounts": discounts}
 
             # A sold-out brand is a real answer, not a failed load: no retries

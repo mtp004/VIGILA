@@ -112,12 +112,6 @@ def _run_revised_session_check():
                 continue
 
             ratio = (yesterday_vol / ma5_yesterday) * 100
-            print(
-                f"[{symbol}] revised raw_data={data} "
-                f"yesterday_vol={yesterday_vol:,} "
-                f"ma5_yesterday={ma5_yesterday:,.2f} "
-                f"ratio={ratio:.1f}% (threshold={PCT_THRESHOLD}%)"
-            )
 
             if ratio >= PCT_THRESHOLD:
                 last_alert_date_str = None
@@ -200,7 +194,6 @@ def check_volume_alerts(request):
                 continue
 
             ratio = (today_vol / ma5_yesterday) * 100
-            print(f"[{symbol}] ratio={ratio:.1f}% (threshold={PCT_THRESHOLD}%)")
 
             if ratio >= PCT_THRESHOLD:
                 alert_symbols.append(symbol)

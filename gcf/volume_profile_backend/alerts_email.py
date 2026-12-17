@@ -1,12 +1,8 @@
-import smtplib
-from email.mime.text import MIMEText
 import datetime
-import os
 import pytz
+from gmail import send_html_email
 
 ny_tz = pytz.timezone('America/New_York')
-SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
-GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 ZONE_LABELS = ["Below Value Area", "Lower Value Area", "Upper Value Area", "Above Value Area"]
 BOUNDARY_NAMES = ["VAL", "POC", "VAH"]  # boundary i separates zone i and zone i+1
@@ -114,11 +110,4 @@ def send_vp_alert_email(email, new_alerts, earlier_alerts=None):
     </html>
     """
 
-    msg = MIMEText(html_body, 'html')
-    msg['Subject'] = f"{today_name}'s POI Alert - {current_date}"
-    msg['From'] = SENDER_EMAIL
-    msg['To'] = email
-
-    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
-        smtp.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
-        smtp.send_message(msg)
+    send_html_email(email, f"{today_name}'s POI Alert - {current_date}", html_body)

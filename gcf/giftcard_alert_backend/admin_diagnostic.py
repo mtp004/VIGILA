@@ -1,11 +1,7 @@
-import smtplib
-import os
 from datetime import datetime, timezone
 from html import escape
-from email.mime.text import MIMEText
+from gmail import email_configured, send_html_email
 
-SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
-GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 
 PLATFORMS = [
     "gcx",
@@ -131,7 +127,7 @@ def alert_admin_on_failure(db, platform_results: dict,
         return False
 
     admin_email = get_admin_email(db)
-    if not admin_email or not SENDER_EMAIL or not GMAIL_APP_PASSWORD:
+    if not admin_email or not email_configured():
         print("[admin_diagnostic] Missing email config — skipping alert.")
         return False
 
@@ -153,15 +149,8 @@ def alert_admin_on_failure(db, platform_results: dict,
     subject = f"[VIGILA ALERT] {subject_tag} — {', '.join(flagged)}"
 
     html = _build_admin_email_html(platform_results, platform_failures, bq_error, auto_trigger_report)
-    msg = MIMEText(html, "html")
-    msg["Subject"] = subject
-    msg["From"] = SENDER_EMAIL
-    msg["To"] = admin_email
-
     try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
-            smtp.send_message(msg)
+        send_html_email(admin_email, subject, html)
         print(f"[admin_diagnostic] Alert sent to {admin_email} — {subject}")
         return True
     except Exception as e:

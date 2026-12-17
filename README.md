@@ -93,5 +93,6 @@ GMAIL_APP_PASSWORD=your-gmail-app-password
 
 - **Frontend:** `firebase deploy --only hosting`
 - **Firebase Functions:** `firebase deploy --only functions`
-- **Cloud Run (gift card backend):** build and push the Docker image, then deploy to Cloud Run
-- **Cloud Function (position sizing / volume alerts):** deploy via `gcloud functions deploy` or the Functions Framework
+- **Python backends:** `bash gcf/deploy.sh scraper|worker|volume|volume-profile|all`. It copies
+  `gcf/shared/gmail.py` into each backend and passes the Gmail secret.
+- **Position sizing:** deploy via `gcloud functions deploy`
