@@ -60,7 +60,7 @@ const tourSteps = (alertLimit: number): TourStep[] => [
 ];
 
 
-const EmptyState = ({ onAdd }: { onAdd: () => void }) => (
+const EmptyState = () => (
   <div className="d-flex flex-column align-items-center justify-content-center text-center" style={{ padding: "4rem 2rem", color: "#6c757d" }}>
     <div style={{ width: 56, height: 56, borderRadius: 12, background: "#f1f3f5", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "1rem" }}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -71,8 +71,7 @@ const EmptyState = ({ onAdd }: { onAdd: () => void }) => (
       </svg>
     </div>
     <h5 style={{ fontWeight: 600, color: "#343a40", marginBottom: 6 }}>No gift card alerts yet</h5>
-    <p style={{ fontSize: 14, maxWidth: 300, marginBottom: "1.5rem" }}>Create an alert to get notified when a gift card meets your discount criteria.</p>
-    <button className="btn btn-primary btn-sm" onClick={onAdd}>+ New alert</button>
+    <p style={{ fontSize: 14, maxWidth: 300, marginBottom: 0 }}>Create an alert to get notified when a gift card meets your discount criteria.</p>
   </div>
 );
 
@@ -134,7 +133,7 @@ const GiftcardAlertPage = () => {
             </div>
           </div>
         ) : alerts.length === 0 ? (
-          <EmptyState onAdd={() => setShowCreateModal(true)} />
+          <EmptyState />
         ) : (
           alerts.map((alert, i) => (
             <GiftcardAlertCard

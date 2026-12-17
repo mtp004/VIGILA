@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from '../../firebase';
+import { EMAIL_UNVERIFIED_MESSAGE } from '../auth/sessionExpiry';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 
 type LoginState = {message?: string } | null
@@ -41,7 +42,7 @@ const LoginPage = () => {
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
             if (!userCredential.user.emailVerified) {
                 await auth.signOut();
-                setError("Please verify your email before signing in (Note: email might be sent to your SPAM folder)");
+                setError(EMAIL_UNVERIFIED_MESSAGE);
             } else {
               navigate(destination, { replace: true });
             }
@@ -50,7 +51,7 @@ const LoginPage = () => {
             auth.signOut();
             await sendEmailVerification(userCredential.user);
             setIsLogin(true);
-            setError("Please verify your email before logging in.");
+            setError(EMAIL_UNVERIFIED_MESSAGE);
         }
     } catch (err: any) {
         setError(err.message);
