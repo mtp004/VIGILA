@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail } from 'firebase/auth';
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from '../../firebase';
 import { EMAIL_UNVERIFIED_MESSAGE } from '../auth/sessionExpiry';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 
 type LoginState = {message?: string } | null
+
+// Firebase enforces 8+ characters with a number; it can't require "any letter", so that part is checked here
+const PASSWORD_HINT = 'At least 8 characters, with a letter and a number.';
+const isStrongPassword = (p: string) => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 
 const LoginPage = () => {
   const location = useLocation();
@@ -21,6 +25,7 @@ const LoginPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(message ?? '');
+  const [info, setInfo] = useState('');
   const [checkingAuth, setCheckingAuth] = useState(true);
   // redirect if logged in
   useEffect(() => {
@@ -37,6 +42,7 @@ const LoginPage = () => {
   const handleSubmit = async () => {
     setLoading(true);
     setError('');
+    setInfo('');
     try {
         if (isLogin) {
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -47,6 +53,11 @@ const LoginPage = () => {
               navigate(destination, { replace: true });
             }
         } else {
+            if (!isStrongPassword(password)) {
+                setError(`Password must be ${PASSWORD_HINT.charAt(0).toLowerCase()}${PASSWORD_HINT.slice(1)}`);
+                setLoading(false);
+                return;
+            }
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             auth.signOut();
             await sendEmailVerification(userCredential.user);
@@ -54,7 +65,26 @@ const LoginPage = () => {
             setError(EMAIL_UNVERIFIED_MESSAGE);
         }
     } catch (err: any) {
-        setError(err.message);
+        setError(err.code === 'auth/password-does-not-meet-requirements' ? `Password must be ${PASSWORD_HINT.charAt(0).toLowerCase()}${PASSWORD_HINT.slice(1)}` : err.message);
+    }
+    setLoading(false);
+  };
+
+  // Firebase emails a link to its own page for choosing a new password
+  const handleForgotPassword = async () => {
+    setError('');
+    setInfo('');
+    if (!email.trim()) {
+      setError('Enter your email above, then click "Forgot password?" again.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email.trim(), { url: `${window.location.origin}/login` });
+      // Same message whether or not the account exists, so it can't be used to look up emails
+      setInfo(`If an account exists for ${email.trim()}, we sent a password reset link. (Note: email might be sent to your SPAM folder)`);
+    } catch (err: any) {
+      setError(err.code === 'auth/invalid-email' ? 'That email address is not valid.' : err.message);
     }
     setLoading(false);
   };
@@ -98,6 +128,12 @@ const LoginPage = () => {
           </div>
         )}
 
+        {info && (
+          <div className="alert alert-success py-2" role="status">
+            <small>{info}</small>
+          </div>
+        )}
+
         {/* Form */}
         <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
           {/* Email */}
@@ -117,7 +153,14 @@ const LoginPage = () => {
 
           {/* Password */}
           <div className="mb-4">
-            <label htmlFor="password" className="form-label">Password</label>
+            <div className="d-flex justify-content-between align-items-baseline">
+              <label htmlFor="password" className="form-label">Password</label>
+              {isLogin && (
+                <button type="button" className="btn btn-link p-0 text-decoration-none small" disabled={loading} onClick={handleForgotPassword} style={{ fontSize: 14 }}>
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <input
               type="password"
               className="form-control"
@@ -125,10 +168,15 @@ const LoginPage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={isLogin ? 6 : 8}
               autoComplete={isLogin ? "current-password" : "new-password"}
               placeholder="Enter your password"
             />
+            {!isLogin && (
+              <div className={`form-text ${password && !isStrongPassword(password) ? 'text-danger' : ''}`}>
+                {PASSWORD_HINT}
+              </div>
+            )}
           </div>
 
           {/* Submit Button */}
@@ -173,6 +221,7 @@ const LoginPage = () => {
             onClick={() => {
               setIsLogin(!isLogin);
               setError('');
+              setInfo('');
             }}
           >
             {isLogin ? 'Sign up' : 'Sign in'}
