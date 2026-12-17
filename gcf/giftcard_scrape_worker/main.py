@@ -1,12 +1,5 @@
-"""giftcard-scrape-worker: scrapes a list of gift card URLs and returns the results.
-
-Called by the giftcard-scraper Cloud Run service (scraper_orchestrator.run_orchestrator)
-with half the brands. Deployed with --no-allow-unauthenticated, so only service
-accounts granted roles/run.invoker can call it.
-
-The scraper modules (scraper_orchestrator.py and the three *_scraper.py files) are
-copied in from ../giftcard_alert_backend at deploy time by deploy.sh.
-"""
+"""Scrapes the URLs the giftcard-scraper sends it (half the brands) and returns the results.
+Only invokers can call it; deploy.sh copies in the scraper modules from giftcard_alert_backend."""
 import os
 import sys
 import asyncio

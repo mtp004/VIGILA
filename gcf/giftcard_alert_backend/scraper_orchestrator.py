@@ -38,10 +38,8 @@ def detect_website(url: str) -> str:
     if "cardcash.com" in url_lower:  return "cardcash"
     return "unknown"
 
-# Users type their own links for brands the catalog doesn't have yet, so a link is only
-# scraped if it's a listing page on the site it's filed under. The prefix ends past the
-# host, so other sites (gcx.app.evil.com, gcx.app@evil.com) can't match, and the path
-# keeps the signed-in GCX browser off account pages. The app's form checks the same list.
+# Users can type their own links, so only listing pages on the right site are scraped.
+# Ending the prefix past the host blocks look-alikes like gcx.app.evil.com. Same list as the app's form.
 ALERT_URL_PREFIXES = {
     "gcx": "https://gcx.app/buy-",
     "cardcash": "https://www.cardcash.com/buy-gift-cards/",
@@ -134,10 +132,8 @@ async def scrape_locally(url_list: list[str], db=None, save_session: bool = True
     return results
 
 
-# =====================================================================
-# 3. REMOTE WORKER SPLIT (half the brands go to the scrape-worker function)
-# =====================================================================
-# URL of the giftcard-scrape-worker Cloud Function. Unset = scrape everything here.
+# ===== 3. REMOTE WORKER SPLIT: half the brands go to the scrape worker =====
+# Unset = scrape everything here.
 SCRAPE_WORKER_URL = os.environ.get("SCRAPE_WORKER_URL", "").rstrip("/")
 SCRAPE_WORKER_TIMEOUT = 560  # seconds; the function itself times out at 540s
 

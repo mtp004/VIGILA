@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Deploys giftcard-scrape-worker to us-east1 (different outbound IPs from the
-# us-central1 Cloud Run scraper), lets only the scraper's service account call it,
-# and points the scraper at it.
-#
-# Run from anywhere:  bash gcf/giftcard_scrape_worker/deploy.sh
-# Deploy the updated giftcard-scraper Cloud Run image (new scraper_orchestrator.py)
-# before or after this. Until SCRAPE_WORKER_URL is set, the scraper runs everything locally.
+# Deploys the us-east1 scrape worker, lets only the scraper call it, and points the
+# scraper at it. Run from anywhere: bash gcf/giftcard_scrape_worker/deploy.sh
 set -euo pipefail
 
 PROJECT=vigila-d6c82

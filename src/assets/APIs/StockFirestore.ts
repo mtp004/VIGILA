@@ -32,10 +32,7 @@ function requireUser() {
   return user;
 }
 
-/**
- * Add IndexSuggestion objects as new volume_alerts documents for the current user.
- * One document per symbol, mirroring the giftcard_alerts structure.
- */
+// Adds one volume_alerts doc per symbol for the current user
 export const addVolumeSymbols = async (symbols: IndexSuggestion[]) => {
   const user = requireUser();
 

@@ -23,10 +23,7 @@ function requireUser() {
   return user;
 }
 
-/**
- * Add IndexSuggestion objects as new volume_profile_alerts documents for
- * the current user. One document per symbol, mirroring volume_alerts.
- */
+// Adds one volume_profile_alerts doc per symbol for the current user
 export const addVolumeProfileSymbols = async (symbols: IndexSuggestion[]) => {
   const user = requireUser();
 
@@ -40,12 +37,8 @@ export const addVolumeProfileSymbols = async (symbols: IndexSuggestion[]) => {
   );
 };
 
-/**
- * Remove the volume_profile_alerts document matching the given symbol
- * for the current user. If that was the last subscriber for the symbol,
- * the cleanupOrphanedVolumeProfileCache Cloud Function (triggered by
- * this delete) clears its entry in volume_profile_cache server-side.
- */
+// Deletes the user's alert for this symbol; a Cloud Function clears the shared cache
+// if nobody else follows it
 export const removeVolumeProfileSymbol = async (symbolObj: IndexSuggestion) => {
   const user = requireUser();
 

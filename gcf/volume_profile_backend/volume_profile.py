@@ -51,13 +51,7 @@ def _bin_index(price, bin_width):
 
 
 def fetch_today_bars(symbols):
-    """
-    One batched yfinance call for today's intraday bars across every
-    symbol, mirroring the group_by='ticker' pattern check_volume_alerts
-    already uses. Pass the result into build_volume_profile_and_price for
-    each symbol instead of letting each one download individually.
-    Returns the raw multi-ticker DataFrame, or None on failure.
-    """
+    """Today's intraday bars for every symbol in one yfinance call. None on failure."""
     today = datetime.datetime.now(ny_tz).date()
     end = today + datetime.timedelta(days=1)
     try:
@@ -83,13 +77,7 @@ def _extract_symbol_bars(batched_bars, symbol):
 
 
 def _download_range(symbol, start_date, end_date):
-    """
-    Downloads hourly bars for a single symbol over [start_date, end_date]
-    inclusive, including pre/post market so after-hours volume isn't
-    dropped. Used for quarter-base building/extension, where each symbol
-    can need a different date range. Returns the raw DataFrame (may be
-    empty), or None on failure.
-    """
+    """Hourly bars, pre/post market included, for one symbol over [start, end]. None on failure."""
     end = end_date + datetime.timedelta(days=1)
     try:
         bars = yf.download(
@@ -107,13 +95,7 @@ def _download_range(symbol, start_date, end_date):
 
 
 def _bin_bars(bars, bin_width):
-    """
-    Bins a bars DataFrame into per-day {price_bin: volume} shards, keyed
-    by date string. Each bar's volume is split evenly across every price
-    bin touched by that bar's High-Low range (not just its Close), so the
-    profile reflects where price actually traded during the bar rather
-    than just where it happened to settle.
-    """
+    """Per-day {price_bin: volume}; each bar's volume is spread across its High-Low bins."""
     highs = bars["High"].to_numpy().flatten()
     lows = bars["Low"].to_numpy().flatten()
     vols = bars["Volume"].to_numpy().flatten()
@@ -176,22 +158,8 @@ def _prev_quarter(year, quarter):
 
 
 def _get_or_build_quarter_base(symbol, year, quarter, days_so_far):
-    """
-    Cached, cumulatively-extending VP covering every CLOSED trading day of
-    the quarter so far: day 1 through the most recent day in `days_so_far`
-    (which excludes today for the current quarter, or is the full quarter
-    for a completed prior quarter).
-
-    First call each quarter builds an initial base from the first
-    MIN_TRADING_DAYS_FOR_CURRENT_QUARTER days and fixes bin_width from that
-    range. Every call after that compares the doc's stored
-    coveredThroughDate to the latest day in `days_so_far`; if a new day has
-    closed since, it's fetched, binned with the SAME stored bin_width (so
-    it aligns with the existing grid), merged in, and coveredThroughDate is
-    advanced. Same-day repeat calls see no new closed day and are a no-op.
-
-    Returns (merged_hist, bin_width) or (None, None).
-    """
+    """Cached quarter profile over every closed day so far, extended by each newly closed day
+    on the stored bin_width. Returns (merged_hist, bin_width) or (None, None)."""
     doc_ref = _quarter_doc(symbol, year, quarter)
     doc = doc_ref.get()
 
@@ -240,13 +208,7 @@ def _get_or_build_quarter_base(symbol, year, quarter, days_so_far):
 
 
 def _shard_from_bars(bars, date, bin_width):
-    """
-    Bins a single day's already-fetched bars using `bin_width` inherited
-    from the reference base, so bins align with the cached grid. Takes
-    pre-fetched bars (e.g. one symbol's slice of a batched download)
-    rather than downloading anything itself. Returns (shard, last_price)
-    or (None, None).
-    """
+    """Bins one day's pre-fetched bars on the cached grid's bin_width. Returns (shard, last_price)."""
     if bars is None or bars.empty:
         return None, None
 
@@ -284,16 +246,8 @@ def _compute_poc_and_value_area(hist, value_area_pct=VALUE_AREA_PCT):
 
 
 def build_volume_profile_and_price(symbol, today_bars=None):
-    """
-    Returns (vp, current_price) where vp is {"poc", "val", "vah"}, using
-    whichever quarter (current or previous) is the valid reference per the
-    ">=MIN_TRADING_DAYS_FOR_CURRENT_QUARTER trading days" rule. `today_bars`
-    should be the raw batched download from fetch_today_bars() covering
-    every symbol — this function slices out its own symbol's data
-    internally. Pass None to skip today's price/shard entirely (e.g.
-    testing off-hours).
-    Returns None if there isn't enough data to compute anything at all.
-    """
+    """(vp {poc, val, vah}, current_price) from the valid reference quarter, or None.
+    today_bars is the batched fetch_today_bars() download, or None to skip today."""
     today = datetime.datetime.now(ny_tz).date()
     this_quarter = _quarter_of(today)
     this_quarter_days = _trading_days_in_quarter(today.year, this_quarter, before_date=today)

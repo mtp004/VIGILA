@@ -1,9 +1,5 @@
-"""Alert Optimization: set each alert's trigger from listing history.
-
-For every T-day window in the history (T = the user's patience in days), take the best
-discount seen in it. The trigger is the highest discount reached in at least CONFIDENCE
-of those windows: "wait T days from a random day and you'd see it 85% of the time".
-"""
+"""Sets each alert's trigger to the discount seen in CONFIDENCE of past windows as long
+as the user's patience."""
 import math
 import time
 from collections import Counter, defaultdict, deque

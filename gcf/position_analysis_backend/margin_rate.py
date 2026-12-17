@@ -9,13 +9,7 @@ DEFAULT_ANNUALIZED_MARGIN_RATE = 0.05
 
 
 def get_annualized_margin_rate(timeout: float = 30.0) -> float:
-    """
-    Return the current upper bound of the Fed Funds Target Range as a
-    decimal annualized rate (e.g. 5.50% -> 0.055), pulled from FRED.
-
-    Falls back to `default` if the request fails, times out, or the
-    series has no valid (non-missing) observations.
-    """
+    """Fed Funds target upper bound from FRED as a decimal (5.50% -> 0.055), else `default`."""
     try:
         resp = requests.get(
             FRED_CSV_URL,

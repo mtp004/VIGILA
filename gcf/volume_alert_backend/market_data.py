@@ -20,13 +20,7 @@ def get_market_session_today():
     return today.strftime("%Y-%m-%d")
 
 def get_last_market_session():
-    """
-    Returns yesterday_str as a "YYYY-MM-DD" string, the most recently closed
-    trading session strictly before today. Works regardless of what time of
-    day this is called, since it explicitly excludes today's date rather
-    than assuming positionally which row is "yesterday".
-    Returns None if it can't be determined.
-    """
+    """The last closed trading session before today as "YYYY-MM-DD", or None."""
     today = datetime.datetime.now(ny_tz).date()
     end_date = today - datetime.timedelta(days=1)
     start_lookback = today - datetime.timedelta(days=15)
@@ -40,12 +34,7 @@ def get_last_market_session():
     return open_days[-1].strftime("%Y-%m-%d")
 
 def get_volume_and_price_data_for_date(symbols, target_date):
-    """
-    Same shape as get_volume_and_price_data, but looks up target_date by its
-    actual calendar date within the download instead of assuming it's the
-    most recent row. Needed because this can run any time of day, so
-    "today's" bar may already exist in the download by then.
-    """
+    """Like get_volume_and_price_data, but finds target_date by date, since today's bar may exist."""
     try:
         data = yf.download(symbols, period="15d", group_by='ticker', threads=True)
         stock_data = {}

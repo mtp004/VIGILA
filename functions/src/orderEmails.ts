@@ -1,11 +1,6 @@
 /**
- * Emails for gift card orders (the purchase_requests collection):
- * - a new order emails the admin
- * - a fulfilled or declined order emails the user who placed it
- *
- * Sends through the same Gmail account as the scraper backend. The app
- * password is a Firebase secret (GMAIL_APP_PASSWORD); the sender address
- * is the SENDER_EMAIL param, set in functions/.env.
+ * Order emails: a new order emails the admin, and a fulfilled or declined one
+ * emails the user. Password: GMAIL_APP_PASSWORD secret; sender: functions/.env.
  */
 import {onDocumentCreated, onDocumentUpdated} from
   "firebase-functions/v2/firestore";

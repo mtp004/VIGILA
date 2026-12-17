@@ -53,29 +53,12 @@ def breach_prob_gbm(S0, B, T, mu_log, sigma):
 
 
 # ---------- Buy-and-forget leverage model ----------
-#
-# These functions model a FIXED, non-rebalanced leveraged position: you
-# borrow once to buy `cash * leverage` worth of the underlying, and never
-# adjust that exposure again. The underlying asset itself still follows its
-# own *unleveraged* GBM (mu_arith, sigma unchanged) -- what leverage does is
-# translate the equity drawdown barrier into a different price level on that
-# same unleveraged path, since your fixed debt amplifies/dampens how price
-# moves translate into equity moves. This is different from a continuously
-# rebalanced position (e.g. a leveraged ETF), where the position itself
-# would be modeled as its own GBM with rescaled drift/vol.
+# Borrow once, never rebalance: the underlying keeps its own GBM, and leverage only moves
+# the price level where the equity drawdown barrier is hit (unlike a leveraged ETF).
 
 def _breach_position_value(cash, drawdown_dollars, leverage):
-    """
-    Translate the equity drawdown barrier into the underlying position-value
-    level at which that barrier is hit, given a fixed (never rebalanced)
-    leveraged position opened at `cash * leverage`.
-
-    Below leverage = drawdown_dollars / cash, the implied breach position
-    value is <= 0, meaning the position cannot actually lose enough to hit
-    the barrier at that leverage (the fixed debt is too small relative to
-    the cushion). Callers should not evaluate breach_prob_gbm in that
-    region; this is handled by clamping the leverage search bounds.
-    """
+    """Underlying position value at which the equity drawdown barrier is hit.
+    Is <= 0 at low leverage (barrier unreachable); the leverage search bounds avoid that region."""
     target_equity = cash - drawdown_dollars
     initial_position_value = cash * leverage
     fixed_debt = initial_position_value - cash
@@ -84,20 +67,12 @@ def _breach_position_value(cash, drawdown_dollars, leverage):
 
 
 def _min_leverage_for_breach_possible(cash, drawdown_dollars):
-    """
-    The leverage below which breach_position_value <= 0 (barrier
-    unreachable under the fixed-debt model). Adding a small epsilon keeps
-    us strictly on the valid side for log() in breach_prob_gbm.
-    """
+    """Leverage below which the barrier can't be reached, plus an epsilon so log() stays valid."""
     return drawdown_dollars / cash + 1e-6
 
 
 def solve_max_leverage(cash, drawdown_dollars, alpha, sigma, mu_arith, T=1.0):
-    """
-    Find the maximum leverage L such that breach probability == alpha,
-    under the buy-and-forget (non-rebalanced) leverage model.
-    Returns (max_leverage, achieved_breach_probability).
-    """
+    """Highest leverage whose breach probability is alpha. Returns (leverage, breach_prob)."""
     target_equity = cash - drawdown_dollars
     if target_equity <= 0:
         raise ValueError("Drawdown tolerance must be less than cash amount")
@@ -155,11 +130,8 @@ def risk_reward_objective(leverage, cash, drawdown_dollars, sigma, mu_arith, T, 
 
 
 def solve_optimal_leverage(cash, drawdown_dollars, sigma, mu_arith, margin_rate, T=1.0):
-    """
-    Find the leverage that maximizes expected_profit - drawdown_dollars * P(breach),
-    under the buy-and-forget leverage model.
-    Returns (optimal_leverage, optimal_expected_value, breach_prob_at_optimum).
-    """
+    """Leverage maximizing expected profit - drawdown * P(breach).
+    Returns (leverage, expected_value, breach_prob)."""
     from scipy.optimize import minimize_scalar
 
     def neg_objective(leverage):

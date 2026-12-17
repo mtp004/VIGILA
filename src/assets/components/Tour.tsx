@@ -140,10 +140,8 @@ const Tour = ({ steps, open, onClose }: TourProps) => {
   );
 };
 
-// Opens a page's tour by itself the first time this browser visits the page.
-// Pass ready=false while the page is still loading, so steps aren't skipped
-// for content that hasn't arrived yet. The "seen" flag is saved when the tour
-// opens, so leaving mid-tour doesn't make it pop up again.
+// Opens a page's tour on the first visit in this browser. Pass ready=false until the
+// page has loaded, so steps aren't skipped.
 export function useFirstVisitTour(page: string, ready = true) {
   const key = `vigila.tour.${page}.seen`;
   const [open, setOpen] = useState(false);

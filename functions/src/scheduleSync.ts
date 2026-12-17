@@ -9,11 +9,8 @@ const JOB_NAME =
 const scheduler = new CloudSchedulerClient();
 
 /**
- * Keeps the Giftcard-Alert job in step with system/giftcard_schedule
- * ({cron: "0 7,9 * * *", timeZone: "America/New_York"}). Edit the doc
- * (from the admin System page) instead of the job. Cloud Scheduler
- * checks the cron syntax; the outcome is written back to the doc as
- * syncStatus / syncError / syncedAt.
+ * Copies system/giftcard_schedule (edited on the admin System page) to the
+ * Giftcard-Alert job and writes the result back as syncStatus/syncError.
  */
 export const syncGiftcardSchedule = onDocumentWritten(
   "system/giftcard_schedule",

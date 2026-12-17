@@ -2,11 +2,7 @@ import sys
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
 
-# LIST SCHEMA:
-#     "face_value":   face,
-#     "discount_pct": pct,
-#     "sale_price":   sale,
-#     "savings":      round(face - sale, 2),
+# Each card: {face_value, discount_pct, sale_price, savings}
 
 async def fetch_page(url: str, context=None) -> str:
     if context:

@@ -49,11 +49,7 @@ def _collect_active_alerts():
 
 
 def _try_claim_daily_revise_check(claim_key):
-    """
-    Atomically claims today's revised-session check so only one invocation
-    of check_volume_alerts actually runs it, no matter how many times the
-    intraday cron fires. Returns True if THIS invocation won the claim.
-    """
+    """Claims today's revised check in a transaction; True only for the one run that wins."""
     transaction = db.transaction()
 
     @firestore.transactional
@@ -148,10 +144,7 @@ def _run_revised_session_check():
 def check_volume_alerts(request):
     now_ny = datetime.datetime.now(ny_tz)
 
-    # --- Revised-session check: at most once per calendar day, regardless
-    # of how many times this cron fires. Placed ABOVE the market-session
-    # gate below so it still runs on days the market itself is closed
-    # (e.g. checking Friday's revision on a Monday holiday). ---
+    # Revised check: once a day, before the market-session gate so it runs on holidays too
     if now_ny.hour >= REVISE_CHECK_EARLIEST_HOUR:
         claim_key = now_ny.strftime("%Y-%m-%d")
         if _try_claim_daily_revise_check(claim_key):

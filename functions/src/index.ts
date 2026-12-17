@@ -38,14 +38,8 @@ export const beforeCreate = beforeUserCreated(async (event) => {
 });
 
 /**
- * Fires whenever a user's volume_profile_alerts doc is deleted. If no
- * other user still has an alert for that symbol, clears its entry in
- * the shared volume_profile_cache (the quarter-base histogram and its
- * alert log) -- nothing would ever read or refresh it otherwise.
- *
- * Runs with the Admin SDK, so it needs no client-facing Firestore rule
- * changes: users never gain read access to each other's alert docs or
- * delete access to volume_profile_cache directly.
+ * When a user deletes a volume profile alert and nobody else follows that
+ * symbol, deletes its shared volume_profile_cache entry.
  */
 export const cleanupOrphanedVolumeProfileCache = onDocumentDeleted(
   "users/{uid}/volume_profile_alerts/{alertId}",

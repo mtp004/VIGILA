@@ -17,14 +17,8 @@ ny_tz = pytz.timezone('America/New_York')
 
 
 def _collect_active_symbols_and_users():
-    """
-    Every volume_profile_alerts doc across all users -- its own
-    subscription list, separate from the plain volume_alerts collection.
-    No isActive field: there's no toggle for this alert type, only
-    delete, so a doc's existence is the only signal. Returns
-    (all_symbols, user_symbols) where user_symbols maps
-    uid -> set(symbol) for that user's volume profile alerts.
-    """
+    """Every user's volume_profile_alerts (no isActive; deleting is the only off switch).
+    Returns (all_symbols, {uid: set(symbol)})."""
     alerts_query = db.collection_group("volume_profile_alerts").stream()
 
     all_symbols = set()
@@ -79,14 +73,8 @@ def _prune_old_alert_days(symbol, keep=ALERT_LOG_DAYS_TO_KEEP):
 
 
 def _log_symbol_alert(symbol, info, now):
-    """
-    Appends this run's alerts to the symbol's shared log for today and
-    returns (earlier, entry): earlier is whatever was already logged for
-    this symbol today before this call, entry is this alert with
-    symbol/time folded in. Called once per triggered symbol regardless of
-    how many users are subscribed to it, since the alert itself is
-    identical for all of them.
-    """
+    """Adds this alert to the symbol's shared log for today (once per symbol, not per user).
+    Returns (earlier entries today, this entry)."""
     date_str = now.strftime("%Y-%m-%d")
     log_ref = _symbol_log_ref(symbol, date_str)
     log_doc = log_ref.get()

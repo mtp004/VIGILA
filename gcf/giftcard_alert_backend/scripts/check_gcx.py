@@ -1,13 +1,5 @@
-"""Check the GCX parser against live pages without deploying.
-
-Loads the saved GCX session from Firestore (read-only; never saves it back), opens
-each URL in a local headless browser the same way fetch_page does, and reports where
-the page landed, how many rows the old and current selectors find, and sample listings.
-
-    python scripts/check_gcx.py [url ...]
-
-Needs: pip install -r requirements.txt && playwright install chromium
-"""
+"""Test the GCX parser on live pages without deploying: python scripts/check_gcx.py [url ...]
+Uses the saved GCX session read-only. Needs requirements.txt and playwright install chromium."""
 import asyncio
 import os
 import sys
