@@ -3,13 +3,18 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthState
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from '../../firebase';
 import { EMAIL_UNVERIFIED_MESSAGE } from '../auth/sessionExpiry';
+import 'bootstrap-icons/font/bootstrap-icons.css';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 
 type LoginState = {message?: string } | null
 
-// Firebase enforces 8+ characters with a number; it can't require "any letter", so that part is checked here
-const PASSWORD_HINT = 'At least 8 characters, with a letter and a number.';
-const isStrongPassword = (p: string) => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
+// Firebase enforces 12+ characters with a number; it can't require "any letter", so that part is checked here
+const PASSWORD_RULES = [
+  { label: 'At least 12 characters', test: (p: string) => p.length >= 12 },
+  { label: 'A letter and a number', test: (p: string) => /[A-Za-z]/.test(p) && /\d/.test(p) },
+];
+const isStrongPassword = (p: string) => PASSWORD_RULES.every((r) => r.test(p));
+const PASSWORD_ERROR = 'Password needs at least 12 characters, with a letter and a number.';
 
 const LoginPage = () => {
   const location = useLocation();
@@ -54,7 +59,7 @@ const LoginPage = () => {
             }
         } else {
             if (!isStrongPassword(password)) {
-                setError(`Password must be ${PASSWORD_HINT.charAt(0).toLowerCase()}${PASSWORD_HINT.slice(1)}`);
+                setError(PASSWORD_ERROR);
                 setLoading(false);
                 return;
             }
@@ -65,7 +70,7 @@ const LoginPage = () => {
             setError(EMAIL_UNVERIFIED_MESSAGE);
         }
     } catch (err: any) {
-        setError(err.code === 'auth/password-does-not-meet-requirements' ? `Password must be ${PASSWORD_HINT.charAt(0).toLowerCase()}${PASSWORD_HINT.slice(1)}` : err.message);
+        setError(err.code === 'auth/password-does-not-meet-requirements' ? PASSWORD_ERROR : err.message);
     }
     setLoading(false);
   };
@@ -168,14 +173,22 @@ const LoginPage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={isLogin ? 6 : 8}
+              minLength={isLogin ? 6 : 12}
               autoComplete={isLogin ? "current-password" : "new-password"}
               placeholder="Enter your password"
             />
             {!isLogin && (
-              <div className={`form-text ${password && !isStrongPassword(password) ? 'text-danger' : ''}`}>
-                {PASSWORD_HINT}
-              </div>
+              <ul className="list-unstyled form-text mb-0 mt-1">
+                {PASSWORD_RULES.map((rule) => {
+                  const met = rule.test(password);
+                  return (
+                    <li key={rule.label} className={met ? 'text-success' : 'text-danger'}>
+                      <i className={`bi ${met ? 'bi-check-circle-fill' : 'bi-x-circle'} me-1`} />
+                      {rule.label}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
 
