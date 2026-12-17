@@ -4,8 +4,8 @@ import pytz
 import yfinance as yf
 import pandas_market_calendars as mcal
 from firebase_admin import firestore
+from firebase_db import get_db
 
-db = firestore.client()
 ny_tz = pytz.timezone('America/New_York')
 nyse = mcal.get_calendar('NYSE')
 
@@ -21,7 +21,7 @@ CACHE_ROOT = "volume_profile_cache"
 
 
 def _symbol_doc(symbol):
-    return db.collection(CACHE_ROOT).document(symbol)
+    return get_db().collection(CACHE_ROOT).document(symbol)
 
 
 def _quarter_doc(symbol, year, quarter):

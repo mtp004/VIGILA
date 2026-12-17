@@ -1,15 +1,10 @@
 import datetime
 import pytz
 
-import firebase_admin
-firebase_admin.initialize_app()
-
 from firebase_admin import auth, firestore
+from firebase_db import get_db
 from volume_profile import build_volume_profile_and_price, fetch_today_bars
 from alerts_email import send_vp_alert_email
-
-# Initialize Firebase
-db = firestore.client()
 
 CACHE_ROOT = "volume_profile_cache"  # doc id = symbol; also holds volume_profile.py's quarters subcollection
 ALERT_LOG_DAYS_TO_KEEP = 7  # volume_profile_cache/{symbol}/alert_log/{YYYY-MM-DD} -> {"alerts": [...]}
@@ -19,7 +14,7 @@ ny_tz = pytz.timezone('America/New_York')
 def _collect_active_symbols_and_users():
     """Every user's volume_profile_alerts (no isActive; deleting is the only off switch).
     Returns (all_symbols, {uid: set(symbol)})."""
-    alerts_query = db.collection_group("volume_profile_alerts").stream()
+    alerts_query = get_db().collection_group("volume_profile_alerts").stream()
 
     all_symbols = set()
     user_symbols = {}
@@ -60,11 +55,11 @@ def _save_last_price(state_ref, price):
 
 
 def _symbol_log_ref(symbol, date_str):
-    return db.collection(CACHE_ROOT).document(symbol).collection("alert_log").document(date_str)
+    return get_db().collection(CACHE_ROOT).document(symbol).collection("alert_log").document(date_str)
 
 
 def _prune_old_alert_days(symbol, keep=ALERT_LOG_DAYS_TO_KEEP):
-    log_ref = db.collection(CACHE_ROOT).document(symbol).collection("alert_log")
+    log_ref = get_db().collection(CACHE_ROOT).document(symbol).collection("alert_log")
     doc_ids = sorted((doc.id for doc in log_ref.list_documents()), reverse=True)
 
     for stale_id in doc_ids[keep:]:
@@ -112,7 +107,7 @@ def check_volume_profile_alerts(request):
             continue
 
         bounds = sorted([vp["val"], vp["poc"], vp["vah"]])
-        state_ref = db.collection(CACHE_ROOT).document(symbol)
+        state_ref = get_db().collection(CACHE_ROOT).document(symbol)
         state_doc = state_ref.get()
         last_price = state_doc.to_dict().get("lastPrice") if state_doc.exists else None
 

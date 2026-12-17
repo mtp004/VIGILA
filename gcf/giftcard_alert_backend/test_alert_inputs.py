@@ -41,34 +41,28 @@ def test_malformed_urls_ignored():
     assert allowed_alert_urls({"gcx": ["x"], "cardcash": None}) == {}
 
 
-def test_alert_sort_key_handles_bad_created_at(monkeypatch):
-    import sys, types
-    # main.py starts Firebase at import; stub what it touches
-    fake_admin = types.ModuleType("firebase_admin")
-    fake_admin._apps = {"default": object()}
-    fake_admin.initialize_app = lambda *a, **k: None
-    fake_admin.firestore = types.SimpleNamespace(client=lambda: None, SERVER_TIMESTAMP=None)
-    fake_admin.auth = types.SimpleNamespace()
-    monkeypatch.setitem(sys.modules, "firebase_admin", fake_admin)
-    monkeypatch.delitem(sys.modules, "main", raising=False)
-    import main
+def test_importing_main_does_not_start_firebase(monkeypatch):
+    import sys
+    import firebase_admin
 
+    def fail(*a, **k):
+        raise AssertionError("Firebase was set up at import time")
+    monkeypatch.setattr(firebase_admin, "initialize_app", fail)
+    monkeypatch.delitem(sys.modules, "main", raising=False)
+    import main  # noqa: F401
+
+
+def test_alert_sort_key_handles_bad_created_at():
+    from main import created_at
     old = {"createdAt": datetime(2026, 1, 1, tzinfo=timezone.utc)}
     new = {"createdAt": datetime(2026, 6, 1, tzinfo=timezone.utc)}
     alerts = [{"createdAt": "not a date"}, new, {}, old]
-    assert sorted(alerts, key=main.created_at)[:2] == [old, new]
+    assert sorted(alerts, key=created_at)[:2] == [old, new]
 
 
-def test_alert_updates_committed_in_batches_of_500(monkeypatch):
-    import sys, types
-    fake_admin = types.ModuleType("firebase_admin")
-    fake_admin._apps = {"default": object()}
-    fake_admin.firestore = types.SimpleNamespace(client=lambda: None, SERVER_TIMESTAMP=None)
-    fake_admin.auth = types.SimpleNamespace()
-    monkeypatch.setitem(sys.modules, "firebase_admin", fake_admin)
-    monkeypatch.delitem(sys.modules, "main", raising=False)
-    import main
-
+def test_updates_committed_in_batches_of_500():
+    import types
+    from firebase_db import commit_in_chunks
     batches = []
 
     class FakeBatch:
@@ -77,8 +71,8 @@ def test_alert_updates_committed_in_batches_of_500(monkeypatch):
         def commit(self): batches.append(self.writes)
 
     db = types.SimpleNamespace(batch=FakeBatch)
-    main.commit_in_chunks(db, [(i, {}) for i in range(1201)])
+    commit_in_chunks(db, [(i, {}) for i in range(1201)])
     assert batches == [500, 500, 201]
     batches.clear()
-    main.commit_in_chunks(db, [])
+    commit_in_chunks(db, [])
     assert batches == []

@@ -1,14 +1,15 @@
-"""Each backend deploys its own copy of gcf/shared/gmail.py; fail if one drifted."""
+"""Each backend deploys its own copy of the gcf/shared files; fail if one drifted."""
 from pathlib import Path
 
 GCF = Path(__file__).resolve().parent.parent
 
 
-def test_gmail_copies_match_shared():
-    shared = (GCF / "shared" / "gmail.py").read_text()
-    for backend in ("giftcard_alert_backend", "volume_alert_backend", "volume_profile_backend"):
-        assert (GCF / backend / "gmail.py").read_text() == shared, \
-            f"{backend}/gmail.py differs from shared/gmail.py; run gcf/sync_shared.sh"
+def test_copies_match_shared():
+    for name in ("gmail.py", "firebase_db.py"):
+        shared = (GCF / "shared" / name).read_text()
+        for backend in ("giftcard_alert_backend", "volume_alert_backend", "volume_profile_backend"):
+            assert (GCF / backend / name).read_text() == shared, \
+                f"{backend}/{name} differs from shared/{name}; run gcf/sync_shared.sh"
 
 
 def test_send_html_email_builds_message(monkeypatch):

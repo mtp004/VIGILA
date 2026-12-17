@@ -1,12 +1,8 @@
 import datetime
-import firebase_admin
 from firebase_admin import auth, firestore
+from firebase_db import get_db, commit_in_chunks
 from market_data import get_market_session_today, get_last_market_session, get_volume_and_price_data_for_date, ny_tz
 from alerts_email import send_alert_email
-
-# Initialize Firebase
-firebase_admin.initialize_app()
-db = firestore.client()
 
 PCT_THRESHOLD = 129
 
@@ -14,7 +10,10 @@ PCT_THRESHOLD = 129
 # Only attempt the revised-session check on invocations at/after this NY hour.
 # (Keep this <= the first intraday invocation you want it to piggyback on.)
 REVISE_CHECK_EARLIEST_HOUR = 8
-REVISE_CLAIM_DOC = db.collection("system").document("revised_check_state")
+
+
+def _revise_claim_doc():
+    return get_db().collection("system").document("revised_check_state")
 
 
 def _collect_active_alerts():
@@ -22,7 +21,7 @@ def _collect_active_alerts():
     Collects all active volume_alerts docs across all users.
     Returns (all_symbols, user_alert_docs, alerts_processed).
     """
-    alerts_query = db.collection_group("volume_alerts").where("isActive", "==", True).stream()
+    alerts_query = get_db().collection_group("volume_alerts").where("isActive", "==", True).stream()
 
     all_symbols = set()
     user_alert_docs = {}
@@ -50,15 +49,15 @@ def _collect_active_alerts():
 
 def _try_claim_daily_revise_check(claim_key):
     """Claims today's revised check in a transaction; True only for the one run that wins."""
-    transaction = db.transaction()
+    transaction = get_db().transaction()
 
     @firestore.transactional
     def _claim(txn):
-        snapshot = REVISE_CLAIM_DOC.get(transaction=txn)
+        snapshot = _revise_claim_doc().get(transaction=txn)
         last_claimed = snapshot.get("lastClaimedKey") if snapshot.exists else None
         if last_claimed == claim_key:
             return False
-        txn.set(REVISE_CLAIM_DOC, {
+        txn.set(_revise_claim_doc(), {
             "lastClaimedKey": claim_key,
             "claimedAt": firestore.SERVER_TIMESTAMP,
         }, merge=True)
@@ -87,7 +86,7 @@ def _run_revised_session_check():
 
     stock_data = get_volume_and_price_data_for_date(list(all_symbols), yesterday_date)
 
-    updates_batch = db.batch()
+    updates = []
 
     for uid, alert_docs in user_alert_docs.items():
         try:
@@ -129,9 +128,9 @@ def _run_revised_session_check():
             print(f"Sending revised-volume email to {email} for symbols: {symbols}")
             send_alert_email(email, symbols, stock_data, PCT_THRESHOLD, session_date=yesterday_date, revision=True)
             for doc_ref, _ in alert_symbols:
-                updates_batch.update(doc_ref, {"lastAlertTimestamp": alert_timestamp})
+                updates.append((doc_ref, {"lastAlertTimestamp": alert_timestamp}))
 
-    updates_batch.commit()
+    commit_in_chunks(get_db(), updates)
     print(f"Revised check: processed {alerts_processed} alerts")
 
 
@@ -167,7 +166,7 @@ def check_volume_alerts(request):
     stock_data = get_volume_and_price_data_for_date(list(all_symbols), today_date)
 
     # Step 4: Process each user
-    updates_batch = db.batch()
+    updates = []
 
     for uid, alert_docs in user_alert_docs.items():
         try:
@@ -213,10 +212,8 @@ def check_volume_alerts(request):
             print(f"Sending email to {email} for symbols: {alert_symbols}")
             send_alert_email(email, alert_symbols, stock_data, PCT_THRESHOLD)
             for doc_ref in symbols_to_mark:
-                updates_batch.update(doc_ref, {
-                    "lastAlertTimestamp": firestore.SERVER_TIMESTAMP,
-                })
+                updates.append((doc_ref, {"lastAlertTimestamp": firestore.SERVER_TIMESTAMP}))
 
-    updates_batch.commit()
+    commit_in_chunks(get_db(), updates)
 
     return f"Processed {alerts_processed} alerts", 200

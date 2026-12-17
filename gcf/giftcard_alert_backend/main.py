@@ -3,8 +3,8 @@ import uuid
 import asyncio
 from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException, Response
-import firebase_admin
 from firebase_admin import firestore, auth
+from firebase_db import get_db, commit_in_chunks
 from scraper_orchestrator import run_orchestrator, detect_website, allowed_alert_urls
 from admin_diagnostic import count_platform_results, alert_admin_on_failure
 from giftcard_catalog import load_url_to_brand
@@ -12,10 +12,6 @@ from listing_history import build_listing_rows, write_listing_rows
 import auto_trigger
 from gmail import email_configured, send_html_email
 import traceback
-
-if not firebase_admin._apps:
-    firebase_admin.initialize_app()
-db = firestore.client()
 
 
 app = FastAPI()
@@ -65,6 +61,7 @@ async def recompute_auto_triggers(run_started: float) -> tuple[dict, dict]:
     if deadline - now < auto_trigger.MIN_RECOMPUTE_SECONDS:
         return {"mode": "skipped", "issues": [f"Skipped: run already took {round(now - run_started)}s"]}, {}
     try:
+        db = get_db()
         full = await asyncio.to_thread(auto_trigger.claim_full_recompute, db)
         return await asyncio.wait_for(
             asyncio.to_thread(auto_trigger.run_recompute, db, full, deadline),
@@ -88,18 +85,6 @@ def load_giftcard_alert_limit(db) -> int:
     return DEFAULT_GIFTCARD_ALERT_LIMIT
 
 
-FIRESTORE_BATCH_LIMIT = 500
-
-
-def commit_in_chunks(db, updates: list, size: int = FIRESTORE_BATCH_LIMIT) -> None:
-    """Applies (doc_ref, fields) updates in batches, since one batch allows at most 500 writes."""
-    for start in range(0, len(updates), size):
-        batch = db.batch()
-        for doc_ref, fields in updates[start:start + size]:
-            batch.update(doc_ref, fields)
-        batch.commit()
-
-
 def created_at(alert: dict) -> datetime:
     """Sort key for an alert; anything that isn't a timestamp sorts last."""
     value = alert.get("createdAt")
@@ -110,6 +95,7 @@ def created_at(alert: dict) -> datetime:
 async def trigger_giftcard_alerts():
     try:
         print("--- STARTING GIFT CARD ALERT RUN ---")
+        db = get_db()
         run_started = time.monotonic()
         run_id = str(uuid.uuid4())
         run_ts = datetime.now(timezone.utc)

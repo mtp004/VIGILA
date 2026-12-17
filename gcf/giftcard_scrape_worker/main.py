@@ -9,14 +9,9 @@ import subprocess
 # on cold start (once per instance).
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/tmp/ms-playwright")
 
-import firebase_admin
 import functions_framework
-from firebase_admin import firestore
+from firebase_db import get_db
 from scraper_orchestrator import scrape_locally
-
-if not firebase_admin._apps:
-    firebase_admin.initialize_app()
-db = firestore.client()
 
 MAX_URLS = 100
 _browser_installed = False
@@ -40,5 +35,5 @@ def scrape(request):
     ensure_browser()
     print(f"[*] Worker scraping {len(urls)} URLs")
     # Uses the saved GCX session but never writes it back; only Cloud Run does that.
-    results = asyncio.run(scrape_locally(urls, db, save_session=False))
+    results = asyncio.run(scrape_locally(urls, get_db(), save_session=False))
     return {"results": results}

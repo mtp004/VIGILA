@@ -17,7 +17,7 @@ trap 'rm -rf "$BUILD"' EXIT
 # Assemble the source: this function's files + the shared scraper modules
 cp "$HERE/main.py" "$HERE/requirements.txt" "$BUILD/"
 cp "$SHARED"/scraper_orchestrator.py "$SHARED"/cardcash_scraper.py \
-   "$SHARED"/carddepot_scraper.py "$SHARED"/gcx_scraper.py "$BUILD/"
+   "$SHARED"/carddepot_scraper.py "$SHARED"/gcx_scraper.py "$SHARED"/firebase_db.py "$BUILD/"
 
 gcloud functions deploy "$FUNCTION" \
   --project="$PROJECT" --region="$WORKER_REGION" --gen2 \
