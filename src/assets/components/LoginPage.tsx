@@ -3,18 +3,12 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthState
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from '../../firebase';
 import { EMAIL_UNVERIFIED_MESSAGE } from '../auth/sessionExpiry';
-import 'bootstrap-icons/font/bootstrap-icons.css';
+import { isStrongPassword, PASSWORD_ERROR, PASSWORD_MIN_LENGTH } from '../auth/passwordRules';
+import PasswordChecklist from './PasswordChecklist';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 
 type LoginState = {message?: string } | null
 
-// Firebase enforces 12+ characters with a number; it can't require "any letter", so that part is checked here
-const PASSWORD_RULES = [
-  { label: 'At least 12 characters', test: (p: string) => p.length >= 12 },
-  { label: 'A letter and a number', test: (p: string) => /[A-Za-z]/.test(p) && /\d/.test(p) },
-];
-const isStrongPassword = (p: string) => PASSWORD_RULES.every((r) => r.test(p));
-const PASSWORD_ERROR = 'Password needs at least 12 characters, with a letter and a number.';
 
 const LoginPage = () => {
   const location = useLocation();
@@ -173,22 +167,12 @@ const LoginPage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={isLogin ? 6 : 12}
+              minLength={isLogin ? 6 : PASSWORD_MIN_LENGTH}
               autoComplete={isLogin ? "current-password" : "new-password"}
               placeholder="Enter your password"
             />
             {!isLogin && (
-              <ul className="list-unstyled form-text mb-0 mt-1">
-                {PASSWORD_RULES.map((rule) => {
-                  const met = rule.test(password);
-                  return (
-                    <li key={rule.label} className={met ? 'text-success' : 'text-danger'}>
-                      <i className={`bi ${met ? 'bi-check-circle-fill' : 'bi-x-circle'} me-1`} />
-                      {rule.label}
-                    </li>
-                  );
-                })}
-              </ul>
+              <PasswordChecklist password={password} />
             )}
           </div>
 

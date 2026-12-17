@@ -13,6 +13,7 @@ const SettingsPage = lazy(() => import('./SettingsPage'))
 const AdminLayout = lazy(() => import('./admin/AdminLayout'))
 const AdminRequestsPage = lazy(() => import('./admin/AdminRequestsPage'))
 const AdminSystemPage = lazy(() => import('./admin/AdminSystemPage'))
+const AuthActionPage = lazy(() => import('./AuthActionPage'))
 
 const loading = (
   <div className="d-flex justify-content-center align-items-center min-vh-100">
@@ -24,6 +25,11 @@ const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    // Firebase's account email links (password reset, email verification)
+    path: '/auth/action',
+    element: <Suspense fallback={loading}><AuthActionPage /></Suspense>,
   },
   {
     path: '/admin',
