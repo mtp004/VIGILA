@@ -1,4 +1,4 @@
-import { type FormData, PLATFORM_META } from "./formTypes";
+import { type FormData, PLATFORM_META, isPlatformUrl } from "./formTypes";
 
 interface Step3Props {
   platforms: FormData["platforms"];
@@ -59,9 +59,9 @@ const Step3Platforms = ({
                   onChange={(e) => onUrlChange(p.id, e.target.value)}
                   style={{ fontSize: 12, color: "#495057" }}
                 />
-                {urls[p.id] && !urls[p.id].startsWith("http") && (
+                {urls[p.id] && !isPlatformUrl(p.id, urls[p.id]) && (
                   <div className="text-danger mt-1" style={{ fontSize: 11 }}>
-                    URL must start with http:// or https://
+                    Must be a {p.label} listing link starting with {p.prefix}
                   </div>
                 )}
               </div>

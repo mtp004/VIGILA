@@ -1,40 +1,44 @@
 """Alert docs are written by users, so the scraper must not trust their links or count."""
 from datetime import datetime, timezone
 
-from giftcard_catalog import catalog_urls_only, normalize_url
-from scraper_orchestrator import detect_website
-
-CATALOG = {normalize_url(u): u for u in [
-    "https://gcx.app/buy-starbucks-gift-cards",
-    "https://www.cardcash.com/buy-gift-cards/discount-starbucks-cards/",
-    "https://carddepot.com/brands/discount-starbucks-gift-cards",
-]}
+from scraper_orchestrator import allowed_alert_urls
 
 
-def test_catalog_links_kept_as_catalog_writes_them():
-    urls = {"gcx": "HTTPS://GCX.APP/buy-starbucks-gift-cards/?ref=x",
-            "cardcash": "https://www.cardcash.com/buy-gift-cards/discount-starbucks-cards"}
-    assert catalog_urls_only(urls, CATALOG, detect_website) == {
-        "gcx": "https://gcx.app/buy-starbucks-gift-cards",
+def test_listing_links_kept_including_brands_not_in_catalog():
+    urls = {"gcx": " https://gcx.app/buy-some-new-brand-gift-cards ",
+            "cardcash": "https://www.cardcash.com/buy-gift-cards/discount-starbucks-cards/",
+            "carddepot": "https://carddepot.com/brands/discount-new-brand-gift-cards"}
+    assert allowed_alert_urls(urls) == {
+        "gcx": "https://gcx.app/buy-some-new-brand-gift-cards",
         "cardcash": "https://www.cardcash.com/buy-gift-cards/discount-starbucks-cards/",
+        "carddepot": "https://carddepot.com/brands/discount-new-brand-gift-cards",
     }
 
 
-def test_links_not_in_catalog_dropped():
-    urls = {"gcx": "https://evil.com/?gcx.app",
-            "carddepot": "http://169.254.169.254/computeMetadata/v1/",
-            "cardcash": "https://www.cardcash.com/account"}
-    assert catalog_urls_only(urls, CATALOG, detect_website) == {}
+def test_other_sites_dropped():
+    urls = {"gcx": "https://evil.com/?gcx.app/buy-",
+            "cardcash": "https://www.cardcash.com.evil.com/buy-gift-cards/x",
+            "carddepot": "http://169.254.169.254/computeMetadata/v1/"}
+    assert allowed_alert_urls(urls) == {}
+    assert allowed_alert_urls({"gcx": "https://gcx.app.evil.com/buy-x"}) == {}
+    assert allowed_alert_urls({"gcx": "https://gcx.app@evil.com/buy-x"}) == {}
 
 
-def test_catalog_link_filed_under_wrong_site_dropped():
-    urls = {"cardcash": "https://gcx.app/buy-starbucks-gift-cards"}
-    assert catalog_urls_only(urls, CATALOG, detect_website) == {}
+def test_non_listing_pages_and_plain_http_dropped():
+    urls = {"gcx": "https://gcx.app/users/sign_out",
+            "cardcash": "https://www.cardcash.com/account",
+            "carddepot": "http://carddepot.com/brands/discount-x"}
+    assert allowed_alert_urls(urls) == {}
+
+
+def test_link_filed_under_wrong_site_dropped():
+    assert allowed_alert_urls({"cardcash": "https://gcx.app/buy-starbucks-gift-cards"}) == {}
+    assert allowed_alert_urls({"unknown": "https://gcx.app/buy-starbucks-gift-cards"}) == {}
 
 
 def test_malformed_urls_ignored():
-    assert catalog_urls_only("https://gcx.app/x", CATALOG, detect_website) == {}
-    assert catalog_urls_only({"gcx": ["x"], "cardcash": None}, CATALOG, detect_website) == {}
+    assert allowed_alert_urls("https://gcx.app/buy-x") == {}
+    assert allowed_alert_urls({"gcx": ["x"], "cardcash": None}) == {}
 
 
 def test_alert_sort_key_handles_bad_created_at(monkeypatch):

@@ -38,6 +38,29 @@ def detect_website(url: str) -> str:
     if "cardcash.com" in url_lower:  return "cardcash"
     return "unknown"
 
+# Users type their own links for brands the catalog doesn't have yet, so a link is only
+# scraped if it's a listing page on the site it's filed under. The prefix ends past the
+# host, so other sites (gcx.app.evil.com, gcx.app@evil.com) can't match, and the path
+# keeps the signed-in GCX browser off account pages. The app's form checks the same list.
+ALERT_URL_PREFIXES = {
+    "gcx": "https://gcx.app/buy-",
+    "cardcash": "https://www.cardcash.com/buy-gift-cards/",
+    "carddepot": "https://carddepot.com/brands/",
+}
+
+
+def allowed_alert_urls(alert_urls) -> dict[str, str]:
+    """The alert's links that start with their site's listing prefix; the rest are dropped."""
+    if not isinstance(alert_urls, dict):
+        return {}
+    return {
+        site: url.strip()
+        for site, url in alert_urls.items()
+        if site in ALERT_URL_PREFIXES and isinstance(url, str)
+        and url.strip().startswith(ALERT_URL_PREFIXES[site])
+    }
+
+
 async def scrape_worker(context, url: str, website: str, delay: float, max_attempts: int = 3, backoff_timer: int = 60) -> dict:
     if website == "unknown":
         return {"url": url, "website": website, "discounts": []}

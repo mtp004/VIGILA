@@ -18,8 +18,13 @@ export const DEFAULT_FORM: FormData = {
   urls: { gcx: "", cardcash: "", carddepot: "" },
 };
 
+// prefix: a link must be a listing page on that site. The scraper skips anything else
+// (ALERT_URL_PREFIXES in scraper_orchestrator.py), so keep the two lists the same.
 export const PLATFORM_META = [
-  { id: "gcx" as const, label: "GCX", placeholder: "https://gcx.app/example" },
-  { id: "cardcash" as const, label: "CardCash", placeholder: "https://www.cardcash.com/buy-gift-cards/example" },
-  { id: "carddepot" as const, label: "CardDepot", placeholder: "https://carddepot.com/brands/example" },
+  { id: "gcx" as const, label: "GCX", prefix: "https://gcx.app/buy-", placeholder: "https://gcx.app/buy-example-gift-cards" },
+  { id: "cardcash" as const, label: "CardCash", prefix: "https://www.cardcash.com/buy-gift-cards/", placeholder: "https://www.cardcash.com/buy-gift-cards/example" },
+  { id: "carddepot" as const, label: "CardDepot", prefix: "https://carddepot.com/brands/", placeholder: "https://carddepot.com/brands/example" },
 ];
+
+export const isPlatformUrl = (id: keyof FormData["urls"], url: string) =>
+  url.trim().startsWith(PLATFORM_META.find((p) => p.id === id)!.prefix);

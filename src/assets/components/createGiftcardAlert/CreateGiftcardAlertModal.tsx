@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createAlert, updateAlert, type AlertFormData, type BrandMap, type GiftCardAlert } from "../../APIs/GiftcardFirestore";
 import { useBrandSearch } from "../../../hooks/useBrandSearch";
-import { type FormData, DEFAULT_FORM } from "./formTypes";
+import { type FormData, DEFAULT_FORM, isPlatformUrl } from "./formTypes";
 import Step1Brand from "./Step1Brand";
 import Step2Criteria from "./Step2Criteria";
 import Step3Platforms from "./Step3Platforms";
@@ -94,8 +94,7 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
       .filter(([, isEnabled]) => isEnabled)
       .every(
         ([id]) =>
-          form.urls[id as keyof typeof form.urls]?.trim().length > 0 &&
-          form.urls[id as keyof typeof form.urls].startsWith("http")
+          isPlatformUrl(id as keyof typeof form.urls, form.urls[id as keyof typeof form.urls] ?? "")
       );
 
   const canProceed = [isStep0Valid, isStep1Valid, isStep2Valid][step];

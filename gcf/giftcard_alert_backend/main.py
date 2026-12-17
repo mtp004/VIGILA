@@ -8,9 +8,9 @@ from email.mime.text import MIMEText
 from fastapi import FastAPI, HTTPException, Response
 import firebase_admin
 from firebase_admin import firestore, auth
-from scraper_orchestrator import run_orchestrator, detect_website
+from scraper_orchestrator import run_orchestrator, detect_website, allowed_alert_urls
 from admin_diagnostic import count_platform_results, alert_admin_on_failure
-from giftcard_catalog import load_url_to_brand, load_catalog_urls, catalog_urls_only
+from giftcard_catalog import load_url_to_brand
 from listing_history import build_listing_rows, write_listing_rows
 import auto_trigger
 import traceback
@@ -114,7 +114,6 @@ async def trigger_giftcard_alerts():
         run_id = str(uuid.uuid4())
         run_ts = datetime.now(timezone.utc)
         alerts_query = db.collection_group("giftcard_alerts").stream()
-        catalog_urls = load_catalog_urls(db)
         alert_limit = load_giftcard_alert_limit(db)
 
         # Active alerts per user, oldest first
@@ -133,10 +132,10 @@ async def trigger_giftcard_alerts():
             if not user_ref:
                 continue
 
-            # Scrape only catalog links, never the ones a user wrote into their alert
-            data["urls"] = catalog_urls_only(data.get("urls"), catalog_urls, detect_website)
+            # Users write their own links, so only listing pages on the three sites get scraped
+            data["urls"] = allowed_alert_urls(data.get("urls"))
             if not data["urls"]:
-                print(f"[SKIP] Alert {doc.id} has no catalog links")
+                print(f"[SKIP] Alert {doc.id} has no allowed links")
                 continue
 
             user_alerts.setdefault(user_ref.id, []).append((doc.id, data))
