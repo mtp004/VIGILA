@@ -4,7 +4,7 @@ import {onIdTokenChanged, signOut} from 'firebase/auth';
 import type {IdTokenResult, User} from 'firebase/auth';
 import { Navigate} from 'react-router-dom';
 import { auth } from '../../../firebase'
-import { isSessionExpired, SESSION_EXPIRED_MESSAGE } from '../../auth/sessionExpiry'
+import { sessionProblem } from '../../auth/sessionExpiry'
 
 interface AdminProtectedRouteProps {
   children: ReactNode;
@@ -13,12 +13,13 @@ interface AdminProtectedRouteProps {
 const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ children }) => {
   const [idToken, setIdToken] = useState<IdTokenResult | undefined>(undefined);
   const [loading, setLoading] = useState<boolean>(true);
-  const [expired, setExpired] = useState<boolean>(false);
+  const [signOutMessage, setSignOutMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = onIdTokenChanged(auth, async (user: User | null) => {
-      if (user && await isSessionExpired(user)) {
-        setExpired(true);
+      const problem = user && await sessionProblem(user);
+      if (problem) {
+        setSignOutMessage(problem);
         await signOut(auth); // fires this listener again with null
         return;
       }
@@ -37,7 +38,7 @@ const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ children }) =
     );
   }
   
-  return idToken?.claims.admin === true ? <>{children}</> : <Navigate to="/login?redirect=admin" replace state={{message: expired ? SESSION_EXPIRED_MESSAGE : "Admin privilege required, please sign in" }}/>;
+  return idToken?.claims.admin === true ? <>{children}</> : <Navigate to="/login?redirect=admin" replace state={{message: signOutMessage ?? "Admin privilege required, please sign in" }}/>;
 };
 
 export default AdminProtectedRoute;
