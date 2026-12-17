@@ -11,7 +11,7 @@
       "public": "dist",
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
       "redirects": [
-        { "regex": "^/(.*)$", "destination": "https://vigilasolutions.web.app/:1", "type": 301 }
+        { "regex": "^/((?:[^_]|_[^_]).*)?$", "destination": "https://vigilasolutions.web.app/:1", "type": 301 }
       ]
     }
   ],
