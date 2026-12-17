@@ -3,8 +3,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Verified email required: Firebase issues a working token before verification,
+    // so checking only on the login page doesn't stop a script from using the database.
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -42,6 +44,11 @@ service cloud.firestore {
     match /giftcard_catalog/{brandKey} {
       allow read: if signedIn();
       allow write: if isAdmin();
+    }
+
+    // App-wide limits (giftcardAlerts). Changed in the Firebase console; the scraper reads it too.
+    match /app_config/limits {
+      allow read: if signedIn();
     }
 
     // When the gift card check runs. Everyone signed in sees it (for the countdown);

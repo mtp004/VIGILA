@@ -15,6 +15,16 @@ import {
 
 export type GiftcardPatience = "manual" | "1m" | "3m" | "6m";
 
+// Used until app_config/limits loads, or if it has no giftcardAlerts number
+export const DEFAULT_GIFTCARD_ALERT_LIMIT = 15;
+
+// The scraper reads the same field, so the app and the backend agree on the limit
+export const fetchGiftcardAlertLimit = async (): Promise<number> => {
+  const snap = await getDoc(doc(db, "app_config", "limits"));
+  const value = snap.data()?.giftcardAlerts;
+  return Number.isInteger(value) && value > 0 ? value : DEFAULT_GIFTCARD_ALERT_LIMIT;
+};
+
 // historyDays: days needed before optimizing (2 x patience, see auto_trigger.py)
 export const PATIENCE_OPTIONS: { value: GiftcardPatience; label: string; historyDays: number }[] = [
   { value: "manual", label: "Manual", historyDays: 0 },

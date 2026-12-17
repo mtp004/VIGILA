@@ -10,7 +10,7 @@ import firebase_admin
 from firebase_admin import firestore, auth
 from scraper_orchestrator import run_orchestrator, detect_website
 from admin_diagnostic import count_platform_results, alert_admin_on_failure
-from giftcard_catalog import load_url_to_brand
+from giftcard_catalog import load_url_to_brand, load_catalog_urls, catalog_urls_only
 from listing_history import build_listing_rows, write_listing_rows
 import auto_trigger
 import traceback
@@ -86,6 +86,26 @@ async def recompute_auto_triggers(run_started: float) -> tuple[dict, dict]:
         return {"mode": "aborted", "issues": [f"Recompute aborted: {e!r}"]}, {}
 
 
+DEFAULT_GIFTCARD_ALERT_LIMIT = 15
+
+
+def load_giftcard_alert_limit(db) -> int:
+    """app_config/limits.giftcardAlerts, the same number the app shows users."""
+    try:
+        value = (db.collection("app_config").document("limits").get().to_dict() or {}).get("giftcardAlerts")
+        if isinstance(value, int) and value > 0:
+            return value
+    except Exception as e:
+        print(f"[limits] Failed to read app_config/limits: {e}")
+    return DEFAULT_GIFTCARD_ALERT_LIMIT
+
+
+def created_at(alert: dict) -> datetime:
+    """Sort key for an alert; anything that isn't a timestamp sorts last."""
+    value = alert.get("createdAt")
+    return value if isinstance(value, datetime) else datetime.max.replace(tzinfo=timezone.utc)
+
+
 @app.post("/run-giftcard-alerts")
 async def trigger_giftcard_alerts():
     try:
@@ -94,31 +114,41 @@ async def trigger_giftcard_alerts():
         run_id = str(uuid.uuid4())
         run_ts = datetime.now(timezone.utc)
         alerts_query = db.collection_group("giftcard_alerts").stream()
-        
-        brand_user_alerts = {}
-        
+        catalog_urls = load_catalog_urls(db)
+        alert_limit = load_giftcard_alert_limit(db)
+
+        # Active alerts per user, oldest first
+        user_alerts = {}
         for doc in alerts_query:
             data = doc.to_dict()
-            
+
             if not data.get("isActive", True):
                 continue
-                
+
             brand = data.get("brand", "")
-            if not brand:
+            if not brand or not isinstance(brand, str):
                 continue
-                
+
             user_ref = doc.reference.parent.parent
             if not user_ref:
                 continue
-            uid = user_ref.id
-            alert_id = doc.id
-            
-            if brand not in brand_user_alerts:
-                brand_user_alerts[brand] = {}
-            if uid not in brand_user_alerts[brand]:
-                brand_user_alerts[brand][uid] = {}
-                
-            brand_user_alerts[brand][uid][alert_id] = data
+
+            # Scrape only catalog links, never the ones a user wrote into their alert
+            data["urls"] = catalog_urls_only(data.get("urls"), catalog_urls, detect_website)
+            if not data["urls"]:
+                print(f"[SKIP] Alert {doc.id} has no catalog links")
+                continue
+
+            user_alerts.setdefault(user_ref.id, []).append((doc.id, data))
+
+        brand_user_alerts = {}
+        for uid, alerts in user_alerts.items():
+            # The limit is only enforced in the app, so cap what gets scraped here too
+            alerts.sort(key=lambda a: created_at(a[1]))
+            if len(alerts) > alert_limit:
+                print(f"[LIMIT] User {uid} has {len(alerts)} active alerts; checking the oldest {alert_limit}")
+            for alert_id, data in alerts[:alert_limit]:
+                brand_user_alerts.setdefault(data["brand"], {}).setdefault(uid, {})[alert_id] = data
 
         if not brand_user_alerts:
             print("[DEBUG] No active alerts found in database.")
@@ -262,6 +292,9 @@ async def trigger_giftcard_alerts():
         for uid, alert_reports in emails_to_send.items():
             try:
                 user_record = auth.get_user(uid)
+                if not user_record.email_verified:
+                    print(f"[SKIP] Not emailing user {uid}: email not verified")
+                    continue
                 # Pass the raw array of reporting objects directly into the email utility
                 if send_giftcard_email(user_record.email, alert_reports):
                     users_emailed += 1

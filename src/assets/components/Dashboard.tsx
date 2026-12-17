@@ -4,11 +4,10 @@ import { useState, useEffect, Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { fetchUserVolumeSymbols, removeVolumeSymbol, type VolumeAlert } from '../APIs/StockFirestore'
 import { fetchUserVolumeProfileSymbols, removeVolumeProfileSymbol, type VolumeProfileAlert } from '../APIs/VolumeProfileFirestore'
-import { fetchAlerts, deleteAlert, toggleAlert, fetchGiftcardPatience, saveGiftcardPatience, PENDING_AUTO_TRIGGER, type GiftCardAlert, type GiftcardPatience } from '../APIs/GiftcardFirestore'
+import { fetchAlerts, fetchGiftcardAlertLimit, DEFAULT_GIFTCARD_ALERT_LIMIT, deleteAlert, toggleAlert, fetchGiftcardPatience, saveGiftcardPatience, PENDING_AUTO_TRIGGER, type GiftCardAlert, type GiftcardPatience } from '../APIs/GiftcardFirestore'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
-export const GIFTCARD_ALERT_LIMIT = 15;
 
 export interface DashboardOutletContext {
   // stocks - volume
@@ -31,6 +30,7 @@ export interface DashboardOutletContext {
   loadAlerts: () => Promise<void>;
   handleToggle: (alertId: string, newValue: boolean) => Promise<void>;
   handleDelete: (alertId: string) => Promise<void>;
+  alertLimit: number;
   alertLimitReached: boolean;
   giftcardPatience: GiftcardPatience;
   handleChangePatience: (patience: GiftcardPatience) => Promise<void>;
@@ -91,6 +91,7 @@ const Dashboard = () => {
 
   // GIFTCARDS
   const [alerts, setAlerts] = useState<GiftCardAlert[]>([]);
+  const [alertLimit, setAlertLimit] = useState<number>(DEFAULT_GIFTCARD_ALERT_LIMIT);
   const [alertsLoading, setAlertsLoading] = useState(true);
   const [alertsError, setAlertsError] = useState<string | null>(null);
 
@@ -161,6 +162,7 @@ const Dashboard = () => {
     fetchProfileSymbols();
     loadAlerts();
     loadPatience();
+    fetchGiftcardAlertLimit().then(setAlertLimit).catch(() => {});
   }, []);
 
   return (
@@ -247,7 +249,7 @@ const Dashboard = () => {
           <Outlet context={{
             userSymbols, symbolsError, fetchSymbols, handleRemoveSymbol,
             userProfileSymbols, profileSymbolsError, fetchProfileSymbols, handleRemoveProfileSymbol,
-            alerts, alertsLoading, alertsError, setAlertsError, loadAlerts, handleToggle, handleDelete, alertLimitReached: alerts.length >= GIFTCARD_ALERT_LIMIT,
+            alerts, alertsLoading, alertsError, setAlertsError, loadAlerts, handleToggle, handleDelete, alertLimit, alertLimitReached: alerts.length >= alertLimit,
             giftcardPatience, handleChangePatience
           } satisfies DashboardOutletContext} />
         </Suspense>

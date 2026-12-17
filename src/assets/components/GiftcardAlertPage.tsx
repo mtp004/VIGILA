@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { type GiftCardAlert } from "../APIs/GiftcardFirestore";
 import CreateGiftcardAlertModal from "./createGiftcardAlert/CreateGiftcardAlertModal";
 import GiftcardAlertCard from "./GiftcardAlertCard";
-import { type DashboardOutletContext, GIFTCARD_ALERT_LIMIT } from "./Dashboard";
+import { type DashboardOutletContext } from "./Dashboard";
 import NextCheckTimer from "./NextCheckTimer";
 import Tour, { TourButton, useFirstVisitTour, type TourStep } from "./Tour";
 
-const TOUR_STEPS: TourStep[] = [
+const tourSteps = (alertLimit: number): TourStep[] => [
   {
     title: "Welcome to gift card alerts",
     body: "Vigila checks GCX, CardCash and CardDepot for you and emails you when a brand's gift cards hit the discount you want.",
@@ -20,7 +20,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     target: "alert-count",
     title: "Your alert limit",
-    body: `You can have up to ${GIFTCARD_ALERT_LIMIT} alerts. Delete one to make room for another.`,
+    body: `You can have up to ${alertLimit} alerts. Delete one to make room for another.`,
   },
   {
     target: "card-toggle",
@@ -84,10 +84,12 @@ const GiftcardAlertPage = () => {
     loadAlerts,
     handleToggle,
     handleDelete,
+    alertLimit,
     alertLimitReached,
     giftcardPatience
   } = useOutletContext<DashboardOutletContext>();
 
+  const steps = useMemo(() => tourSteps(alertLimit), [alertLimit]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingAlert, setEditingAlert] = useState<GiftCardAlert | null>(null);
   const [tourOpen, setTourOpen] = useFirstVisitTour("giftcards", !alertsLoading);
@@ -104,7 +106,7 @@ const GiftcardAlertPage = () => {
           <h3 className="mb-0">
             Giftcard alerts{" "}
             <span className={alertLimitReached ? "text-danger" : "text-muted"} style={{ fontSize: "0.8em", fontWeight: 500 }} data-tour="alert-count">
-              ({alerts.length}/{GIFTCARD_ALERT_LIMIT} created)
+              ({alerts.length}/{alertLimit} created)
             </span>
           </h3>
           {alerts.length > 0 && <NextCheckTimer />}
@@ -156,7 +158,7 @@ const GiftcardAlertPage = () => {
         />
       )}
 
-      <Tour steps={TOUR_STEPS} open={tourOpen} onClose={() => setTourOpen(false)} />
+      <Tour steps={steps} open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 };
