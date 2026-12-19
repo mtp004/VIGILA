@@ -1,7 +1,7 @@
 import os
 import sys
-import json
 import asyncio
+from typing import NotRequired, TypedDict
 
 try:
     from playwright.async_api import async_playwright
@@ -12,7 +12,7 @@ except ImportError:
     sys.exit(1)
 
 try:
-    from carddepot_scraper import parse_html_discounts as parse_carddepot, fetch_page
+    from carddepot_scraper import parse_html_discounts as parse_carddepot
     from carddepot_scraper import is_out_of_stock as carddepot_out_of_stock
     from gcx_scraper import parse_html_discounts as parse_gcx, load_gcx_session, save_gcx_session
     from gcx_scraper import is_out_of_stock as gcx_out_of_stock
@@ -28,6 +28,14 @@ USER_AGENT = (
 )
 
 
+class ScrapeResult(TypedDict):
+    """Result of scraping one link."""
+    url: str
+    website: str
+    discounts: list[dict]
+    out_of_stock: NotRequired[bool]   # only present when sold out
+
+
 # =====================================================================
 # 1. PRE-PARSE ANALYSIS LAYER
 # =====================================================================
@@ -38,6 +46,7 @@ def detect_website(url: str) -> str:
     if "cardcash.com" in url_lower:  return "cardcash"
     return "unknown"
 
+
 # Users can type their own links, so only listing pages on the right site are scraped.
 # Ending the prefix past the host blocks look-alikes like gcx.app.evil.com. Same list as the app's form.
 ALERT_URL_PREFIXES = {
@@ -45,6 +54,17 @@ ALERT_URL_PREFIXES = {
     "cardcash": "https://www.cardcash.com/buy-gift-cards/",
     "carddepot": "https://carddepot.com/brands/",
 }
+
+
+async def fetch_page(url: str, context) -> str:
+    """Open the link in a new tab, wait 30 seconds for it to render, and return its HTML."""
+    page = await context.new_page()
+    try:
+        await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        await page.wait_for_timeout(30000)
+        return await page.content()
+    finally:
+        await page.close()
 
 
 def allowed_alert_urls(alert_urls) -> dict[str, str]:
@@ -59,16 +79,16 @@ def allowed_alert_urls(alert_urls) -> dict[str, str]:
     }
 
 
-async def scrape_worker(context, url: str, website: str, delay: float, max_attempts: int = 3, backoff_timer: int = 60) -> dict:
+async def scrape_worker(context, url: str, website: str, delay: float, max_attempts: int = 3, backoff_timer: int = 60) -> ScrapeResult:
     if website == "unknown":
         return {"url": url, "website": website, "discounts": []}
-    
+
     await asyncio.sleep(delay)
 
     for attempt in range(max_attempts):
         try:
             html = await fetch_page(url, context)
-            
+
             if website == "carddepot":
                 discounts = parse_carddepot(html)
             elif website == "gcx":
@@ -95,9 +115,19 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
 
     return {"url": url, "website": website, "discounts": []}
 
-async def scrape_locally(url_list: list[str], db=None, save_session: bool = True) -> list[dict]:
-    """save_session=False reads the GCX session without writing it back, so that only
-    one of two parallel scrapers ever updates it."""
+
+async def scrape_locally(url_list: list[str], db=None, save_session: bool = True) -> list[ScrapeResult]:
+    """
+    Scrape links in this process, without the remote worker.
+
+    Args:
+        url_list: GCX, CardCash or CardDepot listing links.
+        db: Firestore client used to load the GCX session. None scrapes signed out.
+        save_session: Write the refreshed GCX session back to Firestore. Pass False in tests and the scrape worker.
+
+    Returns:
+        One result per link, in the order they finish.
+    """
     pre_parsed_tasks = [{"url": url, "website": detect_website(url)} for url in url_list]
     results = []
 
@@ -164,7 +194,7 @@ def split_by_brand(url_list: list[str], db) -> tuple[list[str], list[str]]:
     return local_urls, worker_urls
 
 
-def _call_worker(urls: list[str]) -> list[dict]:
+def _call_worker(urls: list[str]) -> list[ScrapeResult]:
     """Calls the worker with a Google-signed ID token (only allowed service accounts get through)."""
     import requests
     import google.auth.transport.requests
@@ -181,7 +211,7 @@ def _call_worker(urls: list[str]) -> list[dict]:
     return resp.json()["results"]
 
 
-async def scrape_via_worker(urls: list[str]) -> list[dict]:
+async def scrape_via_worker(urls: list[str]) -> list[ScrapeResult]:
     """Same result shape as scrape_locally. If the worker fails, its URLs come back
     with no discounts, the same as a failed local scrape."""
     try:
@@ -194,7 +224,7 @@ async def scrape_via_worker(urls: list[str]) -> list[dict]:
         return [{"url": u, "website": detect_website(u), "discounts": []} for u in urls]
 
 
-async def run_orchestrator(url_list: list[str], db=None) -> list[dict]:
+async def run_orchestrator(url_list: list[str], db=None) -> list[ScrapeResult]:
     local_urls, worker_urls = split_by_brand(url_list, db)
     if not worker_urls:
         return await scrape_locally(local_urls, db)

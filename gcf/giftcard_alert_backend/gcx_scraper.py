@@ -1,10 +1,6 @@
-import sys
 from bs4 import BeautifulSoup
-from playwright.async_api import async_playwright
 
-# Each card: {face_value, discount_pct, sale_price, savings}
 GCX_SESSION_DOC = ("app_config", "gcx_session")
- 
  
 def load_gcx_session(db) -> dict | None:
     """Fetch the saved GCX storage_state dict from Firestore, or None if absent/unset."""
@@ -51,42 +47,13 @@ def save_gcx_session(db, state: dict) -> None:
         )
     except Exception as e:
         print(f"[-] Failed to save GCX session to Firestore: {e}")
-        
-async def fetch_page(url: str, context=None) -> str:
-    if context:
-        page = await context.new_page()
-        try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-            await page.wait_for_timeout(30000)
-            html = await page.content()
-        finally:
-            await page.close()
-        return html
-    else:
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            temp_context = await browser.new_context(
-                user_agent=(
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/124.0.0.0 Safari/537.36"
-                )
-            )
-            page = await temp_context.new_page()
-            try:
-                await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                await page.wait_for_timeout(30000)
-                html = await page.content()
-            finally:
-                await browser.close()
-            return html
 
 def is_out_of_stock(html: str) -> bool:
     """GCX shows "Sorry, we're all sold out!" in a _soldOutText_ element when a brand has no listings."""
     soup = BeautifulSoup(html, "html.parser")
     return soup.find(class_=lambda x: x and "_soldOutText_" in x) is not None
 
-
+# Each card: {face_value, discount_pct, sale_price, savings}
 def parse_html_discounts(html: str) -> list[dict]:
     """Parse gift card denominations, discounts, and sale prices from GCX HTML."""
     soup = BeautifulSoup(html, "html.parser")
