@@ -1,8 +1,7 @@
 """Each backend deploys its own copy of the gcf/shared files; fail if one drifted."""
 from pathlib import Path
 
-GCF = Path(__file__).resolve().parent.parent
-
+GCF = Path(__file__).resolve().parent.parent.parent
 
 def test_copies_match_shared():
     for name in ("gmail.py", "firebase_db.py"):
