@@ -1,6 +1,10 @@
-name: Giftcard live tests
+name: giftcard live tests
 
 on:
+  push:
+    paths:
+      - "gcf/giftcard_alert_backend/**"
+      - ".github/workflows/giftcard-live-tests.yml"
   schedule:
     - cron: "0 14 * * *"
   workflow_dispatch:

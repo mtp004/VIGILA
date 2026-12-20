@@ -1,4 +1,4 @@
-name: Giftcard quick tests
+name: giftcard quick tests
 
 on:
   push:
