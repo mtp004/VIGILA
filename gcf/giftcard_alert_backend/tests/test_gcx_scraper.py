@@ -51,7 +51,7 @@ def test_gcx_scraper(db):
     results = asyncio.run(scrape_locally(SCRAPE_URLS, db, save_session=False))
     discounts = []
     for brand in results:
-        print(brand["url"], len(brand["discounts"]), brand.get("out_of_stock"))
+        print(f"\nbrand: {brand["url"]}, number of listing: {len(brand["discounts"])}, out of stock: {brand.get("out_of_stock")}\n")
         discounts.extend(brand["discounts"])
 
     #check that scrapes succeeded
