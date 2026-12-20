@@ -10,7 +10,7 @@ on:
   workflow_call:
 
 jobs:
-  backend:
+  live:
     runs-on: ubuntu-latest
     defaults:
       run:
