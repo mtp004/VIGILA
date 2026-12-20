@@ -1,0 +1,29 @@
+name: gcf shared libraries test
+
+on:
+  push:
+    paths:
+      - "gcf/shared/**"
+      - "gcf/*/gmail.py"
+      - "gcf/*/firebase_db.py"
+      - ".github/workflows/gcf-shared-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gcf/shared
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: install pytest
+        run: "pip install pytest"
+
+      - name: run shared tests
+        run: "python -m pytest -ra -s"

@@ -1,0 +1,27 @@
+name: Giftcard quick tests
+
+on:
+  push:
+    paths:
+      - "gcf/giftcard_alert_backend/**"
+      - ".github/workflows/giftcard-quick-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gcf/giftcard_alert_backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install -r requirements.txt pytest
+
+      - name: Run quick tests
+        run: python -m pytest -m "not live"
