@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  backend:
+  quick:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,3 +25,29 @@ jobs:
 
       - name: Run quick tests
         run: python -m pytest -m "not live"
+
+  live:
+    uses: ./.github/workflows/giftcard-live-tests.yml
+
+  deploy:
+    needs: [quick, live]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/906620176597/locations/global/workloadIdentityPools/github/providers/vigila
+          service_account: github-deployer@vigila-d6c82.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy scraper
+        run: bash gcf/deploy.sh scraper
+
+      - name: Deploy worker
+        run: bash gcf/deploy.sh worker-code
