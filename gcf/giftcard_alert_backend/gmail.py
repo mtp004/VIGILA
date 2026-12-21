@@ -13,7 +13,17 @@ def email_configured() -> bool:
 
 
 def send_html_email(to: str, subject: str, html: str) -> None:
-    """Raises if Gmail rejects the login or the message."""
+    """
+    Send an HTML email from the Vigila Gmail account.
+
+    Args:
+        to: Recipient address.
+        subject: Subject line.
+        html: HTML body.
+
+    Raises:
+        smtplib.SMTPException: If Gmail rejects the login or the message.
+    """
     msg = MIMEText(html, "html")
     msg["Subject"] = subject
     msg["From"] = SENDER_EMAIL

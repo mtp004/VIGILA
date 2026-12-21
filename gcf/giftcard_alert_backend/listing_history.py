@@ -8,7 +8,20 @@ LISTINGS_TABLE = os.environ.get("BQ_LISTINGS_TABLE", "vigila-d6c82.vigila.giftca
 
 def build_listing_rows(scraped_results: list[dict], url_to_brand: dict[str, str],
                        run_id: str, run_ts: datetime) -> list[dict]:
-    """One row per listing from successful scrapes. URLs not in the catalog are skipped."""
+    """
+    Build one BigQuery row per listing from the successful scrapes.
+
+    Links that aren't in the catalog are skipped.
+
+    Args:
+        scraped_results: Results from run_orchestrator.
+        url_to_brand: {normalized URL: brandKey} from the catalog.
+        run_id: This run's id.
+        run_ts: When this run started.
+
+    Returns:
+        Rows for the giftcard_listings table.
+    """
     rows = []
     for res in scraped_results:
         if res["website"] == "unknown":
@@ -30,7 +43,15 @@ def build_listing_rows(scraped_results: list[dict], url_to_brand: dict[str, str]
 
 
 def write_listing_rows(rows: list[dict]) -> dict | None:
-    """Append rows in a single load job. Returns None on success, else {message, row_count}."""
+    """
+    Append rows to the listings table in a single load job.
+
+    Args:
+        rows: Rows from build_listing_rows.
+
+    Returns:
+        None on success, else {message, row_count}.
+    """
     if not rows:
         return None
     try:

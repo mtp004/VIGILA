@@ -1,4 +1,3 @@
-// src/components/VolumeProfileAlertCard.tsx
 import React from "react";
 import { type VolumeProfileAlert } from "../APIs/VolumeProfileFirestore";
 

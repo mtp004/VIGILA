@@ -26,7 +26,18 @@ STATE_DOC = ("system", "giftcard_auto_trigger")
 
 
 def count_episodes(series: list[float | None], x: float) -> int:
-    """Runs of consecutive days with best >= x; a deal that lingers counts once."""
+    """
+    Count the separate runs of days whose best discount is at least x.
+
+    A deal that lasts several days in a row counts once.
+
+    Args:
+        series: Best discount per scrape day, oldest first. None means no deal that day.
+        x: The discount to test.
+
+    Returns:
+        The number of runs.
+    """
     episodes, inside = 0, False
     for best in series:
         hit = best is not None and best >= x
@@ -36,8 +47,19 @@ def count_episodes(series: list[float | None], x: float) -> int:
 
 
 def window_maxima(series: list[float | None], window: int) -> list[float]:
-    """Best discount in each `window`-day window, in one pass. The queue holds day indexes
-    whose values only decrease, so its front is always the current window's max."""
+    """
+    Find the best discount in each `window`-day window, in one pass.
+
+    The queue holds day indexes whose values only decrease, so its front is
+    always the current window's best.
+
+    Args:
+        series: Best discount per scrape day, oldest first. None means no deal that day.
+        window: Window length in scrape days.
+
+    Returns:
+        One best discount per window, oldest window first. A window with no deals gives -inf.
+    """
     values = [-math.inf if b is None else b for b in series]
     queue, maxima = deque(), []
     for i, v in enumerate(values):
@@ -52,7 +74,17 @@ def window_maxima(series: list[float | None], window: int) -> list[float]:
 
 
 def compute_trigger(series: list[float | None], patience_days: int) -> dict:
-    """series: daily best qualifying discount per scrape day, oldest first (None = no deal)."""
+    """
+    Pick the highest discount that shows up often enough to wait for.
+
+    Args:
+        series: Best qualifying discount per scrape day, oldest first. None means no deal.
+        patience_days: How many days the user is willing to wait.
+
+    Returns:
+        {computedTrigger, episodes, historyDays, autoStatus}. autoStatus is "collecting"
+        until there's enough history, "insufficient_data" if nothing qualifies, else "active".
+    """
     days = len(series)
     unset = {"computedTrigger": None, "episodes": None, "historyDays": days}
     if days < HISTORY_MULTIPLIER * patience_days:
@@ -70,8 +102,19 @@ def compute_trigger(series: list[float | None], patience_days: int) -> dict:
 
 
 def build_series(run_days: list, group_best: dict, since=None) -> list[float | None]:
-    """Skips days with no scrape run; history starts at the group's first recorded day,
-    or at `since` if that is later."""
+    """
+    Turn a group's daily bests into a series over the days the scraper ran.
+
+    Days with no scrape run are skipped.
+
+    Args:
+        run_days: Sorted days the scraper ran.
+        group_best: {day: best discount} for one alert group.
+        since: Earliest day to include, or None for the group's first recorded day.
+
+    Returns:
+        Best discount per run day, oldest first. None on days with no deal.
+    """
     if not group_best:
         return []
     start = max(min(group_best), since) if since else min(group_best)
@@ -84,14 +127,33 @@ def load_user_patience(db, uids) -> dict[str, str]:
 
 
 def effective_trigger(alert_data: dict, patience: str) -> float:
-    """Uses only fields already on the alert, never BigQuery."""
+    """
+    Get the discount an alert fires at, using only fields already on the alert.
+
+    Args:
+        alert_data: The alert document.
+        patience: The user's patience setting.
+
+    Returns:
+        The optimized trigger if one is active, else the manual minDiscountPercent.
+    """
     if patience in PATIENCE_DAYS and alert_data.get("autoStatus") == "active" and alert_data.get("computedTrigger") is not None:
         return float(alert_data["computedTrigger"])
     return float(alert_data.get("minDiscountPercent", 0.0))
 
 
 def alert_group_key(alert_data: dict, url_to_brand: dict[str, str]):
-    """(brandKey, min, max, sorted platforms), or None unless the enabled URLs map to exactly one brand."""
+    """
+    Get the key that groups alerts tracking the same brand, card values and sites.
+
+    Args:
+        alert_data: The alert document.
+        url_to_brand: {normalized URL: brandKey} from the catalog.
+
+    Returns:
+        (brandKey, min value, max value, sorted platforms), or None unless the
+        enabled URLs map to exactly one brand.
+    """
     toggles = alert_data.get("platforms", {})
     enabled = {p: url for p, url in (alert_data.get("urls") or {}).items()
                if url and toggles.get(p, {}).get("active", True)}
@@ -123,7 +185,18 @@ GROUP BY g.gid, l.d
 
 
 def fetch_group_history(client, group_keys: list, today, timeout: float):
-    """Returns (sorted run days, [{day: best} for each group in group_keys order])."""
+    """
+    Load every group's daily best discount from BigQuery in one query.
+
+    Args:
+        client: BigQuery client.
+        group_keys: Keys from alert_group_key.
+        today: Today's date in DAY_TZ.
+        timeout: Seconds to wait for the query.
+
+    Returns:
+        (sorted run days, [{day: best} for each group, in group_keys order]).
+    """
     params = [
         bigquery.ScalarQueryParameter("tz", "STRING", DAY_TZ),
         bigquery.ScalarQueryParameter("start", "TIMESTAMP", datetime.now(timezone.utc) - timedelta(days=max(LOOKBACK_DAYS.values()) + 1)),
@@ -151,7 +224,15 @@ def fetch_group_history(client, group_keys: list, today, timeout: float):
 
 
 def claim_full_recompute(db) -> bool:
-    """Atomically take the once-per-window slot so concurrent runs don't both recompute."""
+    """
+    Take the once-per-window full recompute slot, so two runs don't both recompute.
+
+    Args:
+        db: Firestore client.
+
+    Returns:
+        True if this run got the slot.
+    """
     ref = db.collection(STATE_DOC[0]).document(STATE_DOC[1])
     now = datetime.now(timezone.utc)
 
@@ -168,8 +249,17 @@ def claim_full_recompute(db) -> bool:
 
 
 def run_recompute(db, full: bool, deadline: float) -> tuple[dict, dict]:
-    """Recompute all non-manual alerts (full) or only pending ones; never raises.
-    Returns (report, {alert doc path: fields written})."""
+    """
+    Recompute the triggers of non-manual alerts. Never raises.
+
+    Args:
+        db: Firestore client.
+        full: Recompute every alert. False only does the pending ones.
+        deadline: time.monotonic() value to stop by.
+
+    Returns:
+        (report, {alert doc path: fields written}).
+    """
     started = time.monotonic()
     report = {"mode": "full" if full else "pending", "alerts": 0, "groups": 0, "status_counts": {}, "issues": []}
     written = {}

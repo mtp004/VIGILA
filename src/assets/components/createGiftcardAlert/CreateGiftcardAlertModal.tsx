@@ -6,7 +6,6 @@ import Step1Brand from "./Step1Brand";
 import Step2Criteria from "./Step2Criteria";
 import Step3Platforms from "./Step3Platforms";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface CreateAlertModalProps {
   onAddSuccess: () => void;
@@ -14,7 +13,6 @@ interface CreateAlertModalProps {
   editingAlert?: GiftCardAlert | null;
 }
 
-// ─── Step Indicator ───────────────────────────────────────────────────────────
 
 const StepIndicator = ({ current, total }: { current: number; total: number }) => (
   <div className="d-flex align-items-center gap-2 mb-3">
@@ -33,7 +31,6 @@ const StepIndicator = ({ current, total }: { current: number; total: number }) =
   </div>
 );
 
-// ─── Main Modal ───────────────────────────────────────────────────────────────
 
 // Changing any of these makes an optimized trigger stale
 function autoTriggerInputsChanged(alert: GiftCardAlert, payload: AlertFormData): boolean {
@@ -79,7 +76,6 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
 
   const STEP_TITLES = ["Brand", "Criteria", "Platforms & URLs"];
 
-  // ── Validation ──────────────────────────────────────────────────────────────
 
   const isStep0Valid = form.brand.trim().length > 0;
 
@@ -99,7 +95,6 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
 
   const canProceed = [isStep0Valid, isStep1Valid, isStep2Valid][step];
 
-  // ── Handlers ────────────────────────────────────────────────────────────────
 
   const handleSelectBrand = (b: BrandMap) => {
     setForm((prev) => ({
@@ -193,7 +188,6 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
     }
   };
 
-  // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
     <>

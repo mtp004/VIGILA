@@ -21,12 +21,10 @@ def send_giftcard_email(to_email: str, alert_reports: list[dict]) -> bool:
     if not to_email or not email_configured():
         return False
         
-    # 1. Extract unique brand names for the subject line
     unique_brands = sorted(list(set(report["brand"] for report in alert_reports)))
     brands_string = ", ".join(unique_brands)
     subject = f"Vigila Giftcard Alert: {brands_string}"
     
-    # 2. Build the HTML body directly from the metadata structures
     html_snippets = []
     for report in alert_reports:
         brand_header = f"<h3>{report['brand'].upper()} (Target: {report['min_discount']}%, Limits: ${report['min_val']} - ${report['max_val']})</h3>"
@@ -54,8 +52,17 @@ def send_giftcard_email(to_email: str, alert_reports: list[dict]) -> bool:
 
 
 async def recompute_auto_triggers(run_started: float) -> tuple[dict, dict]:
-    """Runs before the alert check within its own time budget; never raises.
-    Returns (report, {alert doc path: fields written})."""
+    """
+    Recompute the optimized triggers before the alert check. Never raises.
+
+    It gets its own time budget, so a slow recompute can't eat the alert check's time.
+
+    Args:
+        run_started: time.monotonic() when the run began.
+
+    Returns:
+        (report, {alert doc path: fields written}).
+    """
     now = time.monotonic()
     deadline = min(now + auto_trigger.RECOMPUTE_MAX_SECONDS, run_started + auto_trigger.RUN_DEADLINE_SECONDS)
     if deadline - now < auto_trigger.MIN_RECOMPUTE_SECONDS:
@@ -75,7 +82,15 @@ DEFAULT_GIFTCARD_ALERT_LIMIT = 15
 
 
 def load_giftcard_alert_limit(db) -> int:
-    """app_config/limits.giftcardAlerts, the same number the app shows users."""
+    """
+    Read how many alerts each user may have, the same number the app shows.
+
+    Args:
+        db: Firestore client.
+
+    Returns:
+        app_config/limits.giftcardAlerts, or DEFAULT_GIFTCARD_ALERT_LIMIT if it's missing.
+    """
     try:
         value = (db.collection("app_config").document("limits").get().to_dict() or {}).get("giftcardAlerts")
         if isinstance(value, int) and value > 0:
@@ -86,7 +101,15 @@ def load_giftcard_alert_limit(db) -> int:
 
 
 def created_at(alert: dict) -> datetime:
-    """Sort key for an alert; anything that isn't a timestamp sorts last."""
+    """
+    Sort key for an alert by creation time.
+
+    Args:
+        alert: The alert document.
+
+    Returns:
+        Its createdAt, or the latest possible time if it isn't a timestamp, so it sorts last.
+    """
     value = alert.get("createdAt")
     return value if isinstance(value, datetime) else datetime.max.replace(tzinfo=timezone.utc)
 
@@ -139,7 +162,6 @@ async def trigger_giftcard_alerts():
             print("No active alerts.")
             return {"status": "success", "message": "No active alerts to process."}
 
-        # Collect unique URLs
         all_urls = list({
             url
             for users_dict in brand_user_alerts.values()
@@ -159,7 +181,6 @@ async def trigger_giftcard_alerts():
             print(f"[bigquery] Failed to build listing rows: {e}")
             bq_error = {"message": str(e), "row_count": 0}
 
-        # Store results by URL
         platform_results = count_platform_results(scraped_results)
         url_results = {}
         for res in scraped_results:
@@ -239,7 +260,6 @@ async def trigger_giftcard_alerts():
                         if uid not in emails_to_send:
                             emails_to_send[uid] = []
                             
-                        # Group the matching cards by their website platform name string
                         platform_groups = {}
                         for c in newly_triggered_cards[:10]:
                             site = c['website']
@@ -247,7 +267,6 @@ async def trigger_giftcard_alerts():
                                 platform_groups[site] = []
                             platform_groups[site].append(c)
                             
-                        # Package raw metadata structures into the queue tracking array
                         report_metadata = {
                             "brand": brand,
                             "min_discount": min_discount,
@@ -268,7 +287,6 @@ async def trigger_giftcard_alerts():
                 if not user_record.email_verified:
                     print(f"[SKIP] Not emailing user {uid}: email not verified")
                     continue
-                # Pass the raw array of reporting objects directly into the email utility
                 if send_giftcard_email(user_record.email, alert_reports):
                     users_emailed += 1
             except Exception as e:

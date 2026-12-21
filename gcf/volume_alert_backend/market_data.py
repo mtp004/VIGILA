@@ -8,8 +8,10 @@ nyse = mcal.get_calendar('NYSE')
 
 def get_market_session_today():
     """
-    Returns today_str as a "YYYY-MM-DD" string.
-    Returns None if today is not an open market session.
+    Get today's date if the market is open today.
+
+    Returns:
+        Today as "YYYY-MM-DD", or None if the market is closed.
     """
     today = datetime.datetime.now(ny_tz).date()
     schedule = nyse.schedule(start_date=today, end_date=today)
@@ -20,7 +22,12 @@ def get_market_session_today():
     return today.strftime("%Y-%m-%d")
 
 def get_last_market_session():
-    """The last closed trading session before today as "YYYY-MM-DD", or None."""
+    """
+    Get the last trading day before today.
+
+    Returns:
+        That day as "YYYY-MM-DD", or None if there was none in the last 15 days.
+    """
     today = datetime.datetime.now(ny_tz).date()
     end_date = today - datetime.timedelta(days=1)
     start_lookback = today - datetime.timedelta(days=15)
@@ -34,7 +41,19 @@ def get_last_market_session():
     return open_days[-1].strftime("%Y-%m-%d")
 
 def get_volume_and_price_data_for_date(symbols, target_date):
-    """Like get_volume_and_price_data, but finds target_date by date, since today's bar may exist."""
+    """
+    Get each symbol's volume and price data for one past trading day.
+
+    Like get_volume_and_price_data, but finds the bar by date, since today's bar may exist.
+
+    Args:
+        symbols: Symbols to download.
+        target_date: The trading day to read.
+
+    Returns:
+        {symbol: volume and price data}. Symbols with no bar that day, or fewer than
+        5 earlier bars, are left out. {} if the download fails.
+    """
     try:
         data = yf.download(symbols, period="15d", group_by='ticker', threads=True)
         stock_data = {}

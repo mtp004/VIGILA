@@ -12,8 +12,14 @@ ny_tz = pytz.timezone('America/New_York')
 
 
 def _collect_active_symbols_and_users():
-    """Every user's volume_profile_alerts (no isActive; deleting is the only off switch).
-    Returns (all_symbols, {uid: set(symbol)})."""
+    """
+    Load every user's volume profile alerts.
+
+    There's no isActive field: deleting an alert is the only way to turn it off.
+
+    Returns:
+        (all symbols, {uid: set of symbols}).
+    """
     alerts_query = get_db().collection_group("volume_profile_alerts").stream()
 
     all_symbols = set()
@@ -38,8 +44,14 @@ def _collect_active_symbols_and_users():
 
 def _zone(price, sorted_bounds):
     """
-    Classifies `price` against 3 sorted boundary values into one of 4 zones:
-    0 = below all three, 1/2 = between adjacent boundaries, 3 = above all.
+    Find which zone a price is in.
+
+    Args:
+        price: The price.
+        sorted_bounds: The 3 boundaries (VAL, POC, VAH), lowest first.
+
+    Returns:
+        0-3: how many of the boundaries the price is above.
     """
     idx = 0
     for bound in sorted_bounds:
@@ -68,8 +80,17 @@ def _prune_old_alert_days(symbol, keep=ALERT_LOG_DAYS_TO_KEEP):
 
 
 def _log_symbol_alert(symbol, info, now):
-    """Adds this alert to the symbol's shared log for today (once per symbol, not per user).
-    Returns (earlier entries today, this entry)."""
+    """
+    Add an alert to the symbol's shared log for today, once per symbol rather than per user.
+
+    Args:
+        symbol: The symbol.
+        info: The crossing details.
+        now: Current New York time.
+
+    Returns:
+        (entries logged earlier today, this entry).
+    """
     date_str = now.strftime("%Y-%m-%d")
     log_ref = _symbol_log_ref(symbol, date_str)
     log_doc = log_ref.get()
@@ -116,9 +137,7 @@ def check_volume_profile_alerts(request):
             print(f"[{symbol}] No prior state, initializing at price={current_price}")
             continue
 
-        # Classify both prices against TODAY's boundaries, so a boundary
-        # shift (e.g. quarter rollover onto a new base VP) never looks like
-        # a price cross that didn't actually happen.
+        # Both prices use today's boundaries, so a quarter rollover isn't seen as a cross
         from_zone = _zone(last_price, bounds)
         to_zone = _zone(current_price, bounds)
         _save_last_price(state_ref, current_price)

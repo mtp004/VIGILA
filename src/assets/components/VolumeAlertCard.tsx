@@ -1,4 +1,3 @@
-// src/components/VolumeAlertCard.tsx
 import React from "react";
 import { type VolumeAlert } from "../APIs/StockFirestore";
 

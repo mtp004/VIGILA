@@ -6,9 +6,7 @@ from alerts_email import send_alert_email
 
 PCT_THRESHOLD = 129
 
-# --- Config for folding the revised check into check_volume_alerts ---
-# Only attempt the revised-session check on invocations at/after this NY hour.
-# (Keep this <= the first intraday invocation you want it to piggyback on.)
+# The revised check runs on the first invocation at or after this New York hour
 REVISE_CHECK_EARLIEST_HOUR = 8
 
 
@@ -18,8 +16,10 @@ def _revise_claim_doc():
 
 def _collect_active_alerts():
     """
-    Collects all active volume_alerts docs across all users.
-    Returns (all_symbols, user_alert_docs, alerts_processed).
+    Load every user's active volume alerts.
+
+    Returns:
+        (all symbols, {uid: [(doc ref, symbol, lastAlertTimestamp)]}, number of alerts).
     """
     alerts_query = get_db().collection_group("volume_alerts").where("isActive", "==", True).stream()
 
@@ -48,7 +48,15 @@ def _collect_active_alerts():
 
 
 def _try_claim_daily_revise_check(claim_key):
-    """Claims today's revised check in a transaction; True only for the one run that wins."""
+    """
+    Claim today's revised check in a transaction, so only one run does it.
+
+    Args:
+        claim_key: Today's key.
+
+    Returns:
+        True only for the run that wins the claim.
+    """
     transaction = get_db().transaction()
 
     @firestore.transactional
@@ -68,8 +76,7 @@ def _try_claim_daily_revise_check(claim_key):
 
 def _run_revised_session_check():
     """
-    The body of the old check_last_session_volume_alerts, extracted so it
-    can be called either standalone or from inside check_volume_alerts.
+    Check the last closed session's final volumes against each alert, and email the matches.
     """
     yesterday_str = get_last_market_session()
     if not yesterday_str:
@@ -148,7 +155,7 @@ def check_volume_alerts(request):
     else:
         print(f"[revise-check] Skipping, before earliest hour (now={now_ny.hour}, earliest={REVISE_CHECK_EARLIEST_HOUR})")
 
-    # Step 1: Check if today is an open market session
+    # Only on market days
     today_str = get_market_session_today()
     if not today_str:
         print("Today is not an open market session. Terminating.")
@@ -156,16 +163,13 @@ def check_volume_alerts(request):
 
     today_date = datetime.datetime.strptime(today_str, "%Y-%m-%d").date()
 
-    # Step 2: Collect all active volume_alerts docs across all users
     all_symbols, user_alert_docs, alerts_processed = _collect_active_alerts()
 
     if not all_symbols:
         return f"Processed {alerts_processed} alerts", 200
 
-    # Step 3: Batch fetch all stock data
     stock_data = get_volume_and_price_data_for_date(list(all_symbols), today_date)
 
-    # Step 4: Process each user
     updates = []
 
     for uid, alert_docs in user_alert_docs.items():

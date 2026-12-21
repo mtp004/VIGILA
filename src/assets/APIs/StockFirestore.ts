@@ -48,9 +48,7 @@ export const addVolumeSymbols = async (symbols: IndexSuggestion[]) => {
   );
 };
 
-/**
- * Remove the volume_alerts document matching the given symbol for the current user.
- */
+// Deletes the current user's volume_alerts doc for this symbol
 export const removeVolumeSymbol = async (symbolObj: IndexSuggestion) => {
   const user = requireUser();
 

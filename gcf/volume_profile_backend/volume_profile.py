@@ -11,7 +11,7 @@ nyse = mcal.get_calendar('NYSE')
 
 MAX_QUARTERS_TO_KEEP = 2               # quarters subcollection: keep only the N most recent docs
 NUM_BINS = 200                        # price bins spanning the initial reference range
-VALUE_AREA_PCT = 0.70                 # standard 86% value area
+VALUE_AREA_PCT = 0.70                 # standard 70% value area
 MIN_TRADING_DAYS_FOR_CURRENT_QUARTER = 20
 INTRADAY_INTERVAL = "1h"
 
@@ -46,12 +46,29 @@ def _deserialize_bins(raw_bins):
 
 
 def _bin_index(price, bin_width):
-    """Maps a price to an integer bin index, spaced bin_width apart."""
+    """
+    Map a price to its bin.
+
+    Args:
+        price: The price.
+        bin_width: Dollars per bin.
+
+    Returns:
+        The bin's integer index.
+    """
     return round(float(price) / bin_width)
 
 
 def fetch_today_bars(symbols):
-    """Today's intraday bars for every symbol in one yfinance call. None on failure."""
+    """
+    Download today's intraday bars for every symbol in one yfinance call.
+
+    Args:
+        symbols: Symbols to download.
+
+    Returns:
+        The batched download, grouped by ticker, or None on failure.
+    """
     today = datetime.datetime.now(ny_tz).date()
     end = today + datetime.timedelta(days=1)
     try:
@@ -66,7 +83,16 @@ def fetch_today_bars(symbols):
 
 
 def _extract_symbol_bars(batched_bars, symbol):
-    """Slices one symbol's OHLCV out of a group_by='ticker' batched download."""
+    """
+    Take one symbol's bars out of a batched download.
+
+    Args:
+        batched_bars: A group_by='ticker' download, or None.
+        symbol: The symbol.
+
+    Returns:
+        The symbol's OHLCV rows, or None if it has none.
+    """
     if batched_bars is None:
         return None
     try:
@@ -77,7 +103,17 @@ def _extract_symbol_bars(batched_bars, symbol):
 
 
 def _download_range(symbol, start_date, end_date):
-    """Hourly bars, pre/post market included, for one symbol over [start, end]. None on failure."""
+    """
+    Download hourly bars, pre and post market included, for one symbol.
+
+    Args:
+        symbol: The symbol.
+        start_date: First day.
+        end_date: Last day, included.
+
+    Returns:
+        The bars, or None on failure.
+    """
     end = end_date + datetime.timedelta(days=1)
     try:
         bars = yf.download(
@@ -95,7 +131,16 @@ def _download_range(symbol, start_date, end_date):
 
 
 def _bin_bars(bars, bin_width):
-    """Per-day {price_bin: volume}; each bar's volume is spread across its High-Low bins."""
+    """
+    Spread each bar's volume evenly across the price bins between its low and high.
+
+    Args:
+        bars: OHLCV rows.
+        bin_width: Dollars per bin.
+
+    Returns:
+        {"YYYY-MM-DD": {bin price: volume}}.
+    """
     highs = bars["High"].to_numpy().flatten()
     lows = bars["Low"].to_numpy().flatten()
     vols = bars["Volume"].to_numpy().flatten()
@@ -158,8 +203,20 @@ def _prev_quarter(year, quarter):
 
 
 def _get_or_build_quarter_base(symbol, year, quarter, days_so_far):
-    """Cached quarter profile over every closed day so far, extended by each newly closed day
-    on the stored bin_width. Returns (merged_hist, bin_width) or (None, None)."""
+    """
+    Get a quarter's cached volume profile, built or extended up to the last closed day.
+
+    New days are binned on the stored bin_width.
+
+    Args:
+        symbol: The symbol.
+        year: The quarter's year.
+        quarter: 1-4.
+        days_so_far: The quarter's closed trading days.
+
+    Returns:
+        (merged histogram, bin_width), or (None, None) if there isn't enough data.
+    """
     doc_ref = _quarter_doc(symbol, year, quarter)
     doc = doc_ref.get()
 
@@ -208,7 +265,17 @@ def _get_or_build_quarter_base(symbol, year, quarter, days_so_far):
 
 
 def _shard_from_bars(bars, date, bin_width):
-    """Bins one day's pre-fetched bars on the cached grid's bin_width. Returns (shard, last_price)."""
+    """
+    Bin one day's already-downloaded bars on the cached bin_width.
+
+    Args:
+        bars: That day's OHLCV rows, or None.
+        date: The day.
+        bin_width: Dollars per bin.
+
+    Returns:
+        (that day's {bin price: volume}, last price), or (None, None) with no bars.
+    """
     if bars is None or bars.empty:
         return None, None
 
@@ -246,8 +313,16 @@ def _compute_poc_and_value_area(hist, value_area_pct=VALUE_AREA_PCT):
 
 
 def build_volume_profile_and_price(symbol, today_bars=None):
-    """(vp {poc, val, vah}, current_price) from the valid reference quarter, or None.
-    today_bars is the batched fetch_today_bars() download, or None to skip today."""
+    """
+    Build the symbol's reference volume profile and get its current price.
+
+    Args:
+        symbol: The symbol.
+        today_bars: The batched fetch_today_bars() download, or None to skip today.
+
+    Returns:
+        ({poc, val, vah}, current price), or None if there isn't enough data.
+    """
     today = datetime.datetime.now(ny_tz).date()
     this_quarter = _quarter_of(today)
     this_quarter_days = _trading_days_in_quarter(today.year, this_quarter, before_date=today)
@@ -264,8 +339,7 @@ def build_volume_profile_and_price(symbol, today_bars=None):
         merged, bin_width = _get_or_build_quarter_base(symbol, py, pq, _trading_days_in_quarter(py, pq))
         if merged is None:
             return None
-        # Today's live price is still needed for comparison even though
-        # it isn't merged into last quarter's already-complete reference VP.
+        # Today's price is still needed, but not merged into last quarter's profile
         _, current_price = _shard_from_bars(symbol_today_bars, today, bin_width)
 
     if not merged:

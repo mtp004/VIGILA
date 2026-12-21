@@ -36,9 +36,6 @@ class ScrapeResult(TypedDict):
     out_of_stock: NotRequired[bool]   # only present when sold out
 
 
-# =====================================================================
-# 1. PRE-PARSE ANALYSIS LAYER
-# =====================================================================
 def detect_website(url: str) -> str:
     url_lower = url.lower()
     if "carddepot.com" in url_lower: return "carddepot"
@@ -57,7 +54,16 @@ ALERT_URL_PREFIXES = {
 
 
 async def fetch_page(url: str, context) -> str:
-    """Open the link in a new tab, wait 30 seconds for it to render, and return its HTML."""
+    """
+    Open a link in a new tab and wait 30 seconds for it to render.
+
+    Args:
+        url: The page to open.
+        context: The Playwright browser context.
+
+    Returns:
+        The page's HTML.
+    """
     page = await context.new_page()
     try:
         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
@@ -68,7 +74,15 @@ async def fetch_page(url: str, context) -> str:
 
 
 def allowed_alert_urls(alert_urls) -> dict[str, str]:
-    """The alert's links that start with their site's listing prefix; the rest are dropped."""
+    """
+    Keep only the alert's links that start with their site's listing prefix.
+
+    Args:
+        alert_urls: The alert's {site: link} map, as the user wrote it.
+
+    Returns:
+        {site: link} for the links that pass. The rest are dropped.
+    """
     if not isinstance(alert_urls, dict):
         return {}
     return {
@@ -160,15 +174,25 @@ async def scrape_locally(url_list: list[str], db=None, save_session: bool = True
     return results
 
 
-# ===== 3. REMOTE WORKER SPLIT: half the brands go to the scrape worker =====
-# Unset = scrape everything here.
+# The scrape worker takes half the brands. Unset = scrape everything here.
 SCRAPE_WORKER_URL = os.environ.get("SCRAPE_WORKER_URL", "").rstrip("/")
 SCRAPE_WORKER_TIMEOUT = 560  # seconds; the function itself times out at 540s
 
 
 def split_by_brand(url_list: list[str], db) -> tuple[list[str], list[str]]:
-    """Returns (local_urls, worker_urls), as even as possible while keeping each
-    brand's URLs together. URLs that aren't in the catalog are placed one by one."""
+    """
+    Split the links between this process and the scrape worker.
+
+    Each brand's links stay on one side, and the two sides are kept as even as possible.
+    Links that aren't in the catalog are placed one by one.
+
+    Args:
+        url_list: Links to scrape.
+        db: Firestore client, used to load the catalog.
+
+    Returns:
+        (local_urls, worker_urls). worker_urls is empty if the worker isn't set up.
+    """
     if not SCRAPE_WORKER_URL or db is None:
         return list(url_list), []
     try:
@@ -195,7 +219,20 @@ def split_by_brand(url_list: list[str], db) -> tuple[list[str], list[str]]:
 
 
 def _call_worker(urls: list[str]) -> list[ScrapeResult]:
-    """Calls the worker with a Google-signed ID token (only allowed service accounts get through)."""
+    """
+    Send links to the scrape worker with a Google-signed ID token.
+
+    Only allowed service accounts get through.
+
+    Args:
+        urls: Links to scrape.
+
+    Returns:
+        The worker's results.
+
+    Raises:
+        Any error from the request, or an HTTP error status.
+    """
     import requests
     import google.auth.transport.requests
     import google.oauth2.id_token
@@ -212,8 +249,16 @@ def _call_worker(urls: list[str]) -> list[ScrapeResult]:
 
 
 async def scrape_via_worker(urls: list[str]) -> list[ScrapeResult]:
-    """Same result shape as scrape_locally. If the worker fails, its URLs come back
-    with no discounts, the same as a failed local scrape."""
+    """
+    Scrape links on the remote worker.
+
+    Args:
+        urls: Links to scrape.
+
+    Returns:
+        The same result shape as scrape_locally. Links the worker didn't return, or all
+        of them if it failed, come back with no discounts, like a failed local scrape.
+    """
     try:
         results = await asyncio.to_thread(_call_worker, urls)
         print(f"[+] Worker returned {len(results)} results")

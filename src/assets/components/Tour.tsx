@@ -77,9 +77,8 @@ const Tour = ({ steps, open, onClose }: TourProps) => {
   const mobile = viewport.w < MOBILE;
   const tileW = Math.min(TILE_W, viewport.w - 24);
 
-  // Tile placement: below the target if it fits, else above; centered when
-  // there's no target. On phones the tile docks to the bottom (or top, if the
-  // target sits low) so it never covers the highlighted control.
+  // Below the target if it fits, else above. On phones it docks to the bottom
+  // (or the top, if the target sits low) so it never covers the target.
   let tileStyle: React.CSSProperties;
   if (!rect) {
     tileStyle = { top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: tileW };

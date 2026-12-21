@@ -17,7 +17,14 @@ def get_db():
 
 
 def commit_in_chunks(db, updates: list, size: int = BATCH_LIMIT) -> None:
-    """Applies (doc_ref, fields) updates in batches of at most `size` writes."""
+    """
+    Apply Firestore updates in batches.
+
+    Args:
+        db: Firestore client.
+        updates: (doc_ref, fields) pairs.
+        size: Most writes per batch.
+    """
     for start in range(0, len(updates), size):
         batch = db.batch()
         for doc_ref, fields in updates[start:start + size]:

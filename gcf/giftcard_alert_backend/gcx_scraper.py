@@ -3,7 +3,15 @@ from bs4 import BeautifulSoup
 GCX_SESSION_DOC = ("app_config", "gcx_session")
  
 def load_gcx_session(db) -> dict | None:
-    """Fetch the saved GCX storage_state dict from Firestore, or None if absent/unset."""
+    """
+    Load the saved GCX login from Firestore.
+
+    Args:
+        db: Firestore client, or None to skip.
+
+    Returns:
+        The Playwright storage_state dict, or None if there isn't one.
+    """
     if db is None:
         return None
     try:
@@ -22,14 +30,28 @@ def load_gcx_session(db) -> dict | None:
         return None
  
 def _scope_to_gcx(state: dict) -> dict:
-    """Keep only gcx.app cookies/localStorage from a storage_state dict."""
+    """
+    Keep only the gcx.app cookies and localStorage.
+
+    Args:
+        state: A Playwright storage_state dict.
+
+    Returns:
+        The same dict with only gcx.app entries.
+    """
     cookies = [c for c in state.get("cookies", []) if "gcx.app" in c.get("domain", "")]
     origins = [o for o in state.get("origins", []) if "gcx.app" in o.get("origin", "")]
     return {"cookies": cookies, "origins": origins}
 
 
 def save_gcx_session(db, state: dict) -> None:
-    """Persist a refreshed GCX storage_state dict back to Firestore."""
+    """
+    Save a refreshed GCX login back to Firestore.
+
+    Args:
+        db: Firestore client, or None to skip.
+        state: The browser's storage_state dict.
+    """
     if db is None or not state:
         return
     try:
@@ -49,13 +71,32 @@ def save_gcx_session(db, state: dict) -> None:
         print(f"[-] Failed to save GCX session to Firestore: {e}")
 
 def is_out_of_stock(html: str) -> bool:
-    """GCX shows "Sorry, we're all sold out!" in a _soldOutText_ element when a brand has no listings."""
+    """
+    Check whether a GCX page says the brand is sold out.
+
+    GCX shows "Sorry, we're all sold out!" in a _soldOutText_ element.
+
+    Args:
+        html: The page's HTML.
+
+    Returns:
+        True if the brand is sold out.
+    """
     soup = BeautifulSoup(html, "html.parser")
     return soup.find(class_=lambda x: x and "_soldOutText_" in x) is not None
 
 # Each card: {face_value, discount_pct, sale_price, savings}
 def parse_html_discounts(html: str) -> list[dict]:
-    """Parse gift card denominations, discounts, and sale prices from GCX HTML."""
+    """
+    Read every listed card from a GCX page.
+
+    Args:
+        html: The page's HTML.
+
+    Returns:
+        One dict per card {site, face_value, discount_pct, sale_price, savings},
+        highest face value first.
+    """
     soup = BeautifulSoup(html, "html.parser")
     cards = []
 
@@ -91,7 +132,7 @@ def parse_html_discounts(html: str) -> list[dict]:
                 "savings":      round(face - sale, 2),
             })
         except (AttributeError, ValueError, IndexError):
-            # Skip rows if data is corrupt or formatting changes mid-render
+            # Skip a row whose layout doesn't match
             continue
 
     return sorted(cards, key=lambda c: c["face_value"], reverse=True)

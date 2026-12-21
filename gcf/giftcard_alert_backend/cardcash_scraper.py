@@ -1,36 +1,51 @@
 from bs4 import BeautifulSoup
 
 def is_out_of_stock(html: str) -> bool:
-    """CardCash replaces the listing table with "Out of Stock. Check out our other great deals!"."""
+    """
+    Check whether a CardCash page says the brand is sold out.
+
+    CardCash replaces the listing table with "Out of Stock. Check out our other great deals!".
+
+    Args:
+        html: The page's HTML.
+
+    Returns:
+        True if the brand is sold out.
+    """
     text = BeautifulSoup(html, "html.parser").get_text(" ", strip=True).lower()
     return "out of stock. check out our other great deals" in text
 
 # Each card: {face_value, discount_pct, sale_price, savings}
 def parse_html_discounts(html: str) -> list[dict]:
-    """Parse gift card denominations, discounts, and sale prices from CardCash HTML."""
+    """
+    Read every listed card from a CardCash page.
+
+    Args:
+        html: The page's HTML.
+
+    Returns:
+        One dict per card {site, face_value, discount_pct, sale_price, savings},
+        highest face value first.
+    """
     soup = BeautifulSoup(html, "html.parser")
     cards = []
     
-    # 1. Target all individual gift card rows using the base row descriptor class
     rows = soup.find_all("div", class_=lambda x: x and "brand-table-row" in x)
     
     for item in rows:
         try:
-            # 2. Extract values dynamically based on internal structural indicators
-            # Face value maps to 'eu6gvn920' elements, Sale price maps to 'eu6gvn90' or 'eu6gvn0' base
+            # The class names are CardCash's generated ids: face value, sale price, discount
             face_div = item.find("div", class_=lambda x: x and "eu6gvn920" in x)
             sale_div = item.find("div", class_=lambda x: x and "eu6gvn919" in x)
             disc_span = item.find("span", class_=lambda x: x and "eu6gvn914" in x)
             
             if face_div and sale_div and disc_span:
-                # Isolate clean alphanumeric contents out of raw string boundaries
                 face_text = face_div.get_text()
                 disc_text = disc_span.get_text()
                 
-                # Use sub-element text scoping to prevent structural extraction duplicates
+                # Read the inner span only, so the price isn't read twice
                 sale_text = sale_div.find("span").get_text() if sale_div.find("span") else sale_div.get_text()
                 
-                # 3. Clean strings and normalize into floating-point numbers
                 face = float(face_text.replace("$", "").replace(",", "").strip())
                 sale = float(sale_text.replace("$", "").replace(",", "").strip())
                 pct  = float(disc_text.replace("%", "").strip())
@@ -43,7 +58,7 @@ def parse_html_discounts(html: str) -> list[dict]:
                     "savings":      round(face - sale, 2),
                 })
         except (AttributeError, ValueError, IndexError):
-            # Skip variations seamlessly if a cell undergoes dynamic layout updates
+            # Skip a row whose layout doesn't match
             continue
  
     return sorted(cards, key=lambda c: c["face_value"], reverse=True)

@@ -17,7 +17,16 @@ def _is_upward(info):
 
 
 def _crossed_boundary_names(from_zone, to_zone):
-    """Every boundary strictly between from_zone and to_zone was crossed, in order."""
+    """
+    Name the boundaries a price crossed going from one zone to another.
+
+    Args:
+        from_zone: Zone before (0-3).
+        to_zone: Zone after (0-3).
+
+    Returns:
+        The names of every boundary between the two zones, in order.
+    """
     lo, hi = min(from_zone, to_zone), max(from_zone, to_zone)
     return BOUNDARY_NAMES[lo:hi]
 
@@ -75,8 +84,12 @@ def _symbol_block(symbol, entries, is_new):
 
 def send_vp_alert_email(email, new_alerts, earlier_alerts=None):
     """
-    new_alerts: [{"symbol", "from_zone", "to_zone", "price", "val", "poc", "vah", "time"}, ...]
-    earlier_alerts: same shape, alerts already logged today before this run.
+    Email a user their new volume profile crossings, plus earlier ones from today.
+
+    Args:
+        email: Recipient address.
+        new_alerts: [{symbol, from_zone, to_zone, price, val, poc, vah, time}].
+        earlier_alerts: Same shape, alerts already logged today before this run.
     """
     if not new_alerts:
         return

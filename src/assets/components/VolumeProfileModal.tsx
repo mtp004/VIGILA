@@ -49,7 +49,6 @@ const VolumeProfileModal = ({ onAddSuccess, existingSymbols }: VolumeProfileModa
       setSaveSuccess(true);
       setSelectedSymbols([]);
 
-      // Notify parent to reload list
       onAddSuccess();
     } catch (err: any) {
       setSaveError(err.message || "Failed to save symbols. Please try again.");
