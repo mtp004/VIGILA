@@ -9,7 +9,7 @@ pnpm-debug.log*
 dist/
 
 # Firebase local files
-src/firebase.ts
+# src/firebase.ts is committed: its web config is public in the built site anyway
 .firebase/
 *.cache
 

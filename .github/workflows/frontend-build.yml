@@ -1,0 +1,33 @@
+name: frontend build
+
+# Type-checks and builds the website, so an import of a missing or broken file fails here
+on:
+  push:
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig*.json"
+      - ".github/workflows/frontend-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # npm ci installs exactly what package-lock.json lists
+      - name: Install packages
+        run: npm ci
+
+      - name: Build
+        run: npm run build
