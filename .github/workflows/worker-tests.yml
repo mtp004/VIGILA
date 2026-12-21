@@ -1,0 +1,26 @@
+name: worker tests
+
+# Runs from giftcard-deploy.yml on every push, or by hand with Run workflow
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gcf/giftcard_scrape_worker
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # The worker imports the scraper files from giftcard_alert_backend, so install both
+      - name: Install packages
+        run: pip install -r requirements.txt -r ../giftcard_alert_backend/requirements.txt pytest
+
+      - name: Run worker tests
+        run: python -m pytest

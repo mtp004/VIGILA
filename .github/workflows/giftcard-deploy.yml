@@ -1,0 +1,44 @@
+name: giftcard deploy
+
+# Runs every gift card test on each push, and deploys from main only if all of them pass
+on:
+  push:
+    paths:
+      - "gcf/giftcard_alert_backend/**"
+      - "gcf/giftcard_scrape_worker/**"
+      - ".github/workflows/giftcard-*.yml"
+      - ".github/workflows/worker-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  quick:
+    uses: ./.github/workflows/giftcard-quick-tests.yml
+
+  worker:
+    uses: ./.github/workflows/worker-tests.yml
+
+  live:
+    uses: ./.github/workflows/giftcard-live-tests.yml
+
+  deploy-giftcard-scrapers:
+    needs: [quick, worker, live]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/906620176597/locations/global/workloadIdentityPools/github/providers/vigila
+          service_account: github-deployer@vigila-d6c82.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy scraper
+        run: bash gcf/deploy.sh scraper
+
+      - name: Deploy worker
+        run: bash gcf/deploy.sh worker-code

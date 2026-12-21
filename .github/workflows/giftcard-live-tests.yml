@@ -1,9 +1,7 @@
 name: giftcard live tests
 
+# Runs daily, from giftcard-deploy.yml on every push, or by hand with Run workflow
 on:
-  push:
-    paths:
-      - ".github/workflows/giftcard-live-tests.yml"
   schedule:
     - cron: "0 14 * * *"
   workflow_dispatch:
@@ -28,5 +26,5 @@ jobs:
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
 
-      - name: Run quick tests
+      - name: Run live tests
         run: python -m pytest -m "live and not gcx"
