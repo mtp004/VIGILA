@@ -1,5 +1,5 @@
 import { Timestamp } from "firebase/firestore";
-import { type PurchaseRequest, type PurchasedGiftcard, type RequestStatus } from "../../APIs/PurchaseRequestFirestore";
+import { type PurchaseRequest, type RequestStatus } from "../../APIs/PurchaseRequestFirestore";
 import { getBrandInitials } from "../GiftcardAlertCard";
 import { PLATFORM_META } from "../createGiftcardAlert/formTypes";
 import OrderCardRows from "./OrderCardRows";
@@ -29,7 +29,6 @@ export const StatusBadge = ({ status }: { status: RequestStatus }) => {
 
 interface OrderCardProps {
   order: PurchaseRequest;
-  cards: PurchasedGiftcard[];
   onCancel: (order: PurchaseRequest) => void;
   tourTargets?: boolean;
 }
@@ -45,9 +44,8 @@ const Field = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const OrderCard = ({ order, cards, onCancel, tourTargets }: OrderCardProps) => {
+const OrderCard = ({ order, onCancel, tourTargets }: OrderCardProps) => {
   const tour = (name: string) => (tourTargets ? name : undefined);
-  const declined = order.status === "declined";
 
   return (
     <div className="card mb-3" style={{ border: "1px solid #e9ecef", borderRadius: 12 }}>
@@ -90,24 +88,18 @@ const OrderCard = ({ order, cards, onCancel, tourTargets }: OrderCardProps) => {
           <Field label="Platform" value={platformLabel(order.platform)} />
         </div>
 
-        {order.adminNote && (
-          <div
-            className="mb-3"
-            style={{
-              fontSize: 12,
-              borderRadius: 8,
-              padding: "6px 12px",
-              color: declined ? "#9b1c1c" : "#495057",
-              background: declined ? "#fdf2f2" : "#f8f9fa",
-            }}
-          >
-            {order.adminNote}
+        {order.status !== "declined" && (
+          <div data-tour={tour("order-cards")}>
+            <OrderCardRows faceValue={order.faceValue} quantity={order.quantity} cards={order.cards ?? []} />
           </div>
         )}
 
-        {!declined && (
-          <div data-tour={tour("order-cards")}>
-            <OrderCardRows faceValue={order.faceValue} quantity={order.quantity} cards={cards} />
+        {order.adminNote && (
+          <div className="d-flex gap-2 mt-3" style={{ background: "#f8f9fa", borderRadius: 8, padding: "8px 12px", fontSize: 13 }}>
+            <span className="text-nowrap" style={{ fontWeight: 600 }}>
+              Admin <i className="bi bi-chat-left-text text-muted" aria-hidden="true" />:
+            </span>
+            <span style={{ whiteSpace: "pre-wrap" }}>{order.adminNote}</span>
           </div>
         )}
       </div>

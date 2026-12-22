@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type PurchasedGiftcard } from "../../APIs/PurchaseRequestFirestore";
+import { type BoughtCard } from "../../APIs/PurchaseRequestFirestore";
 
 const mono = { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" };
 const headStyle = { fontSize: 12, fontWeight: 600, letterSpacing: "0.03em", color: "#212529", textTransform: "uppercase" as const };
@@ -10,7 +10,7 @@ function maskNumber(code: string): string {
   return "*".repeat(code.length - 4) + code.slice(-4);
 }
 
-const CardRow = ({ card }: { card: PurchasedGiftcard }) => {
+const CardRow = ({ card, faceValue }: { card: BoughtCard; faceValue: number }) => {
   const [revealed, setRevealed] = useState(false);
   return (
     <tr>
@@ -25,7 +25,7 @@ const CardRow = ({ card }: { card: PurchasedGiftcard }) => {
           <i className={`bi ${revealed ? "bi-eye-slash" : "bi-eye"}`} style={{ fontSize: 18 }} aria-hidden="true" />
         </button>
       </td>
-      <td>${card.faceValue}</td>
+      <td>${faceValue}</td>
       <td>${card.pricePaid.toFixed(2)}</td>
       <td style={{ ...mono, wordBreak: "break-all" }}>{revealed ? card.code : maskNumber(card.code)}</td>
       <td style={mono}>{card.pin ? (revealed ? card.pin : "*".repeat(card.pin.length)) : "N/A"}</td>
@@ -48,7 +48,7 @@ const PendingRow = ({ faceValue }: { faceValue: number }) => (
 interface OrderCardRowsProps {
   faceValue: number;
   quantity: number;
-  cards: PurchasedGiftcard[]; // empty until the order is fulfilled
+  cards: BoughtCard[]; // empty until the order is fulfilled
 }
 
 // One row per gift card in the order: the bought cards, or placeholders until then
@@ -66,7 +66,7 @@ const OrderCardRows = ({ faceValue, quantity, cards }: OrderCardRowsProps) => (
       </thead>
       <tbody style={{ "--bs-table-bg": "#f8f9fa" } as React.CSSProperties}>
         {cards.length > 0
-          ? cards.map((card) => <CardRow key={card.id} card={card} />)
+          ? cards.map((card, i) => <CardRow key={i} card={card} faceValue={faceValue} />)
           : Array.from({ length: quantity }).map((_, i) => <PendingRow key={i} faceValue={faceValue} />)}
       </tbody>
     </table>

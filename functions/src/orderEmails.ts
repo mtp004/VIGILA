@@ -115,6 +115,9 @@ export const emailUserOnOrderResolved = onDocumentUpdated(
 
     const ordersLink = button(`${APP_URL}/dashboard/requests`,
       "View your orders");
+    const note = after.adminNote?.trim();
+    const noteBox = note ? `<p style="background:#f8f9fa;border-radius:6px;` +
+      `padding:8px 12px;">${escapeHtml(note)}</p>` : "";
 
     if (after.status === "fulfilled") {
       // The card numbers stay in the app, never in the email
@@ -124,18 +127,16 @@ export const emailUserOnOrderResolved = onDocumentUpdated(
         layout("Your gift cards are ready", `
           <p>We bought your order of ${summary(after)}.</p>
           <p>Sign in to Vigila to see the card numbers and PINs.</p>
+          ${noteBox}
           ${ordersLink}`),
       );
     } else {
-      // The admin's note is only ever sent with a declined order
-      const note = after.adminNote?.trim();
       await send(
         user.email,
         `Your ${after.brand} gift card order was cancelled`,
         layout("Your order was cancelled", `
           <p>We couldn't fill your order of ${summary(after)}.</p>
-          ${note ? `<p style="background:#f8f9fa;border-radius:6px;` +
-            `padding:8px 12px;">${escapeHtml(note)}</p>` : ""}
+          ${noteBox}
           ${ordersLink}`),
       );
     }

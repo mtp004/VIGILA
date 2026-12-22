@@ -28,16 +28,9 @@ service cloud.firestore {
       allow read, write: if isOwner(userId);
     }
 
-    // ...and everything under it, except the gift cards the admin bought for them
+    // ...and everything under it
     match /users/{userId}/{subcollection}/{rest=**} {
-      allow read: if isOwner(userId);
-      allow write: if isOwner(userId) && subcollection != 'purchased_giftcards';
-    }
-
-    // Only the admin adds or changes cards; the owner can only read them
-    match /users/{userId}/purchased_giftcards/{cardId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow write: if isAdmin();
+      allow read, write: if isOwner(userId);
     }
 
     // Users can only read giftcard catalog
@@ -64,6 +57,7 @@ service cloud.firestore {
     }
 
     // A user's requests for the admin to buy gift cards. Catalog brands only.
+    // Fulfilled ones hold the card codes; only the admin can change a request.
     match /purchase_requests/{requestId} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
 

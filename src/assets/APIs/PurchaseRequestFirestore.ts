@@ -10,13 +10,12 @@ import {
   query,
   where,
   orderBy,
-  writeBatch,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
 
 // A user asks the admin to buy gift cards for them. The admin fulfills it by pasting in
-// the bought cards, which land in users/{uid}/purchased_giftcards, or declines it.
+// the bought cards, which are saved on the request, or declines it.
 
 export const OPEN_REQUEST_LIMIT = 5;
 export const MAX_REQUEST_QUANTITY = 10;
@@ -26,6 +25,12 @@ export type RequestStatus = "open" | "fulfilled" | "declined";
 
 // The site the user wants the cards bought on
 export type OrderPlatform = "gcx" | "cardcash" | "carddepot";
+
+export interface BoughtCard {
+  code: string;
+  pin: string;
+  pricePaid: number;
+}
 
 export interface PurchaseRequest {
   id: string;
@@ -38,8 +43,8 @@ export interface PurchaseRequest {
   quantity: number;
   platform: OrderPlatform;
   status: RequestStatus;
-  adminNote?: string; // only set when the admin declines
-  cardIds?: string[];
+  adminNote?: string; // optional message from the admin when resolving
+  cards?: BoughtCard[]; // only set when the admin fulfills
   createdAt: Timestamp;
   resolvedAt?: Timestamp | null;
 }
@@ -53,30 +58,12 @@ export interface RequestFormData {
   platform: OrderPlatform;
 }
 
-export interface PurchasedGiftcard {
-  id: string;
-  requestId: string;
-  brand: string;
-  faceValue: number;
-  pricePaid: number;
-  platform: OrderPlatform;
-  code: string;
-  pin: string;
-  purchasedAt: Timestamp;
-}
-
-export type NewCard = Pick<PurchasedGiftcard, "code" | "pin" | "pricePaid">;
-
 // The most a card can cost and still meet the order's discount
 export const maxCardPrice = (faceValue: number, discountPercent: number) =>
   faceValue * (1 - discountPercent / 100);
 
 function requestsRef() {
   return collection(db, "purchase_requests");
-}
-
-function cardsRef(userId: string) {
-  return collection(db, "users", userId, "purchased_giftcards");
 }
 
 function requireUser() {
@@ -114,12 +101,6 @@ export const cancelRequest = async (requestId: string): Promise<void> => {
   await deleteDoc(doc(db, "purchase_requests", requestId));
 };
 
-export const fetchMyCards = async (): Promise<PurchasedGiftcard[]> => {
-  const user = requireUser();
-  const snap = await getDocs(cardsRef(user.uid));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as PurchasedGiftcard));
-};
-
 // ─── Admin ────────────────────────────────────────────────────────────────────
 
 export const fetchAllRequests = async (): Promise<PurchaseRequest[]> => {
@@ -128,39 +109,23 @@ export const fetchAllRequests = async (): Promise<PurchaseRequest[]> => {
 };
 
 export const declineRequest = async (requestId: string, adminNote: string): Promise<void> => {
-  const admin = requireUser();
   await updateDoc(doc(db, "purchase_requests", requestId), {
     status: "declined",
     adminNote,
     resolvedAt: serverTimestamp(),
-    resolvedBy: admin.uid,
   });
 };
 
-// Writes the cards to the user's collection and closes the request in one batch
+// Saves the bought cards on the request and closes it
 export const fulfillRequest = async (
-  request: PurchaseRequest,
-  cards: NewCard[]
+  requestId: string,
+  cards: BoughtCard[],
+  adminNote: string
 ): Promise<void> => {
-  const admin = requireUser();
-  const batch = writeBatch(db);
-  const cardIds = cards.map((card) => {
-    const ref = doc(cardsRef(request.uid));
-    batch.set(ref, {
-      ...card,
-      requestId: request.id,
-      brand: request.brand,
-      faceValue: request.faceValue,
-      platform: request.platform,
-      purchasedAt: serverTimestamp(),
-    });
-    return ref.id;
-  });
-  batch.update(doc(db, "purchase_requests", request.id), {
+  await updateDoc(doc(db, "purchase_requests", requestId), {
     status: "fulfilled",
-    cardIds,
+    cards,
+    adminNote,
     resolvedAt: serverTimestamp(),
-    resolvedBy: admin.uid,
   });
-  await batch.commit();
 };

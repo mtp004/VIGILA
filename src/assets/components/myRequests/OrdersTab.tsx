@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   cancelRequest,
-  fetchMyCards,
   fetchMyRequests,
   OPEN_REQUEST_LIMIT,
   type PurchaseRequest,
-  type PurchasedGiftcard,
 } from "../../APIs/PurchaseRequestFirestore";
 import Tour, { TourButton, useFirstVisitTour, type TourStep } from "../Tour";
 import NewOrderModal from "./NewOrderModal";
@@ -68,7 +66,6 @@ const EmptyState = ({ filter }: { filter: Filter }) => (
 
 const OrdersTab = () => {
   const [orders, setOrders] = useState<PurchaseRequest[]>([]);
-  const [cards, setCards] = useState<PurchasedGiftcard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -78,9 +75,7 @@ const OrdersTab = () => {
   const load = async () => {
     try {
       setError(null);
-      const [o, c] = await Promise.all([fetchMyRequests(), fetchMyCards()]);
-      setOrders(o);
-      setCards(c);
+      setOrders(await fetchMyRequests());
     } catch (err: any) {
       setError(err.message || "Failed to load orders.");
     } finally {
@@ -156,7 +151,6 @@ const OrdersTab = () => {
             <OrderCard
               key={order.id}
               order={order}
-              cards={cards.filter((c) => c.requestId === order.id)}
               onCancel={handleCancel}
               tourTargets={i === 0}
             />

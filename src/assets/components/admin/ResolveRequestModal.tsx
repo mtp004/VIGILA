@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
+  type BoughtCard,
   declineRequest,
   fulfillRequest,
   maxCardPrice,
-  type NewCard,
   type PurchaseRequest,
 } from "../../APIs/PurchaseRequestFirestore";
 import { platformLabel } from "../myRequests/OrderCard";
@@ -17,17 +17,17 @@ interface ResolveRequestModalProps {
 const labelStyle = { fontSize: 12, fontWeight: 500 };
 
 // The admin either pastes in the cards they bought (one row per card) or declines.
-// The note is only for declining: it tells the user why, in the app and in the email.
+// The message is optional either way; the user sees it in the app and in the email.
 const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestModalProps) => {
   const maxPrice = +maxCardPrice(request.faceValue, request.discountPercent).toFixed(2);
-  const [cards, setCards] = useState<NewCard[]>(
+  const [cards, setCards] = useState<BoughtCard[]>(
     Array.from({ length: request.quantity }, () => ({ code: "", pin: "", pricePaid: maxPrice }))
   );
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState<"fulfill" | "decline" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const updateCard = (i: number, patch: Partial<NewCard>) =>
+  const updateCard = (i: number, patch: Partial<BoughtCard>) =>
     setCards((prev) => prev.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   const canFulfill = cards.every((c) => c.code.trim() && c.pricePaid > 0);
@@ -38,8 +38,9 @@ const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestMod
     try {
       if (action === "fulfill") {
         await fulfillRequest(
-          request,
-          cards.map((c) => ({ ...c, code: c.code.trim(), pin: c.pin.trim() }))
+          request.id,
+          cards.map((c) => ({ ...c, code: c.code.trim(), pin: c.pin.trim() })),
+          note.trim()
         );
       } else {
         await declineRequest(request.id, note.trim());
@@ -96,7 +97,7 @@ const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestMod
                 </div>
               ))}
 
-              <label className="form-label mt-2" style={labelStyle} htmlFor="resolve-note">Reason for declining (only sent if you decline)</label>
+              <label className="form-label mt-2" style={labelStyle} htmlFor="resolve-note">Message to the user (optional, also emailed, so leave out card numbers)</label>
               <textarea id="resolve-note" className="form-control form-control-sm" rows={2} value={note}
                 placeholder="e.g. Couldn't find this discount, try 6% instead"
                 onChange={(e) => setNote(e.target.value)} />
