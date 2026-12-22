@@ -42,6 +42,7 @@ export interface PurchaseRequest {
   discountPercent: number; // the minimum discount the user wants
   quantity: number;
   platform: OrderPlatform;
+  url?: string | null; // the brand's catalog link on that site; older orders don't have it
   status: RequestStatus;
   adminNote?: string; // optional message from the admin when resolving
   cards?: BoughtCard[]; // only set when the admin fulfills
@@ -56,6 +57,7 @@ export interface RequestFormData {
   discountPercent: number;
   quantity: number;
   platform: OrderPlatform;
+  url: string | null;
 }
 
 // The most a card can cost and still meet the order's discount

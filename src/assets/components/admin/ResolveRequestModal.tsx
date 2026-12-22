@@ -68,7 +68,9 @@ const ResolveRequestModal = ({ request, onResolved, onClose }: ResolveRequestMod
                   Resolve {request.brand} order
                 </h5>
                 <small className="text-muted">
-                  {request.userEmail} · {platformLabel(request.platform)} · {request.quantity} × ${request.faceValue} at ≥{request.discountPercent}% off
+                  {request.userEmail} · {request.url
+                    ? <a href={request.url} target="_blank" rel="noreferrer">{platformLabel(request.platform)}</a>
+                    : platformLabel(request.platform)} · {request.quantity} × ${request.faceValue} at ≥{request.discountPercent}% off
                   (up to ${maxPrice.toFixed(2)} each)
                 </small>
               </div>

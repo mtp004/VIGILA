@@ -51,7 +51,7 @@ const NewOrderModal = ({ onAddSuccess, onClose }: NewOrderModalProps) => {
     setIsSaving(true);
     setSaveError(null);
     try {
-      await createRequest({ brand: brand.displayName, brandId: brand.id, faceValue, discountPercent, quantity, platform });
+      await createRequest({ brand: brand.displayName, brandId: brand.id, faceValue, discountPercent, quantity, platform, url: brand.urls[platform] });
       onAddSuccess();
       onClose();
     } catch (err: any) {

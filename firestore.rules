@@ -13,10 +13,11 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
-    // The catalog brand has a link for this site
-    function soldOn(brandId, platform) {
-      let urls = get(/databases/$(database)/documents/giftcard_catalog/$(brandId)).data.urls;
-      return platform in urls && urls[platform] != '';
+    // The catalog brand has a link for this site, and the order's url (if sent) is that link
+    function soldOn(order) {
+      let urls = get(/databases/$(database)/documents/giftcard_catalog/$(order.brandId)).data.urls;
+      return order.platform in urls && urls[order.platform] != ''
+        && order.get('url', urls[order.platform]) == urls[order.platform];
     }
 
     function isAdmin() {
@@ -63,14 +64,14 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
-             ['uid', 'userEmail', 'brand', 'brandId', 'faceValue', 'discountPercent', 'quantity', 'platform', 'status', 'createdAt'])
+             ['uid', 'userEmail', 'brand', 'brandId', 'faceValue', 'discountPercent', 'quantity', 'platform', 'url', 'status', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time
         && request.resource.data.brandId is string
         && request.resource.data.platform in ['gcx', 'cardcash', 'carddepot']
         // The brand must be in the catalog and sold on the chosen site
-        && soldOn(request.resource.data.brandId, request.resource.data.platform)
+        && soldOn(request.resource.data)
         && request.resource.data.faceValue is number && request.resource.data.faceValue > 0
         && request.resource.data.discountPercent is number
         && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent < 100
