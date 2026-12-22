@@ -117,7 +117,7 @@ export const emailUserOnOrderResolved = onDocumentUpdated(
       "View your orders");
     const note = after.adminNote?.trim();
     const noteBox = note ? `<p style="background:#f8f9fa;border-radius:6px;` +
-      `padding:8px 12px;">${escapeHtml(note)}</p>` : "";
+      `padding:8px 12px;">Admin: ${escapeHtml(note)}</p>` : "";
 
     if (after.status === "fulfilled") {
       // The card numbers stay in the app, never in the email
