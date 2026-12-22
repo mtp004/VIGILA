@@ -39,3 +39,4 @@ venv/
 __pycache__/
 *.pyc
 *.pyo
+firestore-debug.log

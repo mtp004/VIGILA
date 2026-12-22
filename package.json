@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-vigila \"vitest run tests/firestoreRules.test.ts\""
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@types/lodash": "^4.17.20",
     "@types/node": "^26.6.11",
     "@types/react": "^19.1.13",
@@ -33,6 +35,7 @@
     "globals": "^16.4.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.43.0",
-    "vite": "^7.1.6"
+    "vite": "^7.1.6",
+    "vitest": "^5.1.2"
   }
 }
