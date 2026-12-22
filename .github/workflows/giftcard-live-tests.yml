@@ -3,7 +3,7 @@ name: giftcard live tests
 # Runs daily, from giftcard-deploy.yml on every push, or by hand with Run workflow
 on:
   schedule:
-    - cron: "0 14 * * *"
+    - cron: "17 14 * * *"
   workflow_dispatch:
   workflow_call:
 
