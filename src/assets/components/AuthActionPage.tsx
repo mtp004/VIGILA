@@ -84,13 +84,18 @@ const AuthActionPage = () => {
             {error && (
               <div className="alert alert-danger py-2" role="alert"><small>{error}</small></div>
             )}
-            <p className="text-muted" style={{ fontSize: 14 }}>For {email}</p>
+            {/* Password managers need the email in the form to know which account to update */}
+            <div className="mb-3">
+              <label htmlFor="email" className="form-label">Email</label>
+              <input type="email" className="form-control-plaintext py-0" id="email" name="email" value={email} readOnly autoComplete="username" />
+            </div>
             <div className="mb-4">
               <label htmlFor="new-password" className="form-label">New password</label>
               <input
                 type="password"
                 className="form-control"
                 id="new-password"
+                name="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
