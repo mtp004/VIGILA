@@ -114,6 +114,32 @@ def created_at(alert: dict) -> datetime:
     return value if isinstance(value, datetime) else datetime.max.replace(tzinfo=timezone.utc)
 
 
+# Sites to skip for now. CardDepot's Cloudflare has blocked the scraper since Dec 25, 2026.
+# Remove a site from here and redeploy to start checking it again.
+PAUSED_SITES = {"carddepot"}
+
+
+def urls_to_scrape(brand_user_alerts: dict) -> list[str]:
+    """
+    Collect the links this run should scrape, without duplicates.
+
+    Args:
+        brand_user_alerts: {brand: {user id: {alert id: alert data}}}.
+
+    Returns:
+        The links on sites the alert has turned on and that aren't paused.
+    """
+    return list({
+        url
+        for users_dict in brand_user_alerts.values()
+        for alerts_map in users_dict.values()
+        for alert_data in alerts_map.values()
+        for url in alert_data.get("urls", {}).values()
+        if url and detect_website(url) not in PAUSED_SITES
+        and alert_data.get("platforms", {}).get(detect_website(url), {}).get("active", True)
+    })
+
+
 @app.post("/run-giftcard-alerts")
 async def trigger_giftcard_alerts():
     try:
@@ -162,14 +188,7 @@ async def trigger_giftcard_alerts():
             print("No active alerts.")
             return {"status": "success", "message": "No active alerts to process."}
 
-        all_urls = list({
-            url
-            for users_dict in brand_user_alerts.values()
-            for alerts_map in users_dict.values()
-            for alert_data in alerts_map.values()
-            for url in alert_data.get("urls", {}).values()
-            if url and alert_data.get("platforms", {}).get(detect_website(url), {}).get("active", True)
-        })
+        all_urls = urls_to_scrape(brand_user_alerts)
 
         scraped_results = await run_orchestrator(all_urls, db)
 

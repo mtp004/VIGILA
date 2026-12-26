@@ -76,3 +76,15 @@ def test_updates_committed_in_batches_of_500():
     batches.clear()
     commit_in_chunks(db, [])
     assert batches == []
+
+
+def test_paused_and_turned_off_sites_not_scraped(monkeypatch):
+    import main
+    gcx, cardcash, carddepot = "https://gcx.app/buy-x", "https://www.cardcash.com/buy-gift-cards/x", "https://carddepot.com/brands/x"
+    urls = {"gcx": gcx, "cardcash": cardcash, "carddepot": carddepot}
+    alerts = {"x": {"user1": {"a": {"urls": urls, "platforms": {"cardcash": {"active": False}}}},
+                    "user2": {"b": {"urls": urls}}, "user3": {"c": {"urls": {"carddepot": carddepot}}}}}
+    monkeypatch.setattr(main, "PAUSED_SITES", {"carddepot"})
+    assert sorted(main.urls_to_scrape(alerts)) == sorted([gcx, cardcash])
+    monkeypatch.setattr(main, "PAUSED_SITES", set())
+    assert sorted(main.urls_to_scrape(alerts)) == sorted([gcx, cardcash, carddepot])
