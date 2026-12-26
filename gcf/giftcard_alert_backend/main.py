@@ -113,9 +113,6 @@ def created_at(alert: dict) -> datetime:
     value = alert.get("createdAt")
     return value if isinstance(value, datetime) else datetime.max.replace(tzinfo=timezone.utc)
 
-
-# Sites to skip for now. CardDepot's Cloudflare has blocked the scraper since Dec 25, 2026.
-# Remove a site from here and redeploy to start checking it again.
 PAUSED_SITES = {"carddepot"}
 
 

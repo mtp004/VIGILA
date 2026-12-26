@@ -5,9 +5,10 @@ from typing import NotRequired, TypedDict
 
 try:
     from playwright.async_api import async_playwright
+    from playwright_stealth import Stealth
 except ImportError:
     print("Missing dependencies. Run:")
-    print("  pip install playwright beautifulsoup4")
+    print("  pip install playwright playwright-stealth beautifulsoup4")
     print("  playwright install chromium")
     sys.exit(1)
 
@@ -22,10 +23,8 @@ except ImportError as e:
     print(f"[-] Module loading error: Ensure scraper scripts are in this directory. Details: {e}")
     sys.exit(1)
 
-USER_AGENT = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36"
-)
+# Stealth defaults to "Win32", which contradicts the Linux user agent. Use "MacIntel" on a Mac.
+STEALTH = Stealth(navigator_platform_override="Linux x86_64")
 
 
 class ScrapeResult(TypedDict):
@@ -149,10 +148,11 @@ async def scrape_locally(url_list: list[str], db=None, save_session: bool = True
     if gcx_session:
         print("[*] Loaded GCX session from Firestore.")
 
-    async with async_playwright() as p:
+    async with STEALTH.use_async(async_playwright()) as p:
         browser = await p.chromium.launch(headless=True)
-        # CardDepot's Cloudflare blocks the default "HeadlessChrome" user agent
-        context = await browser.new_context(storage_state=gcx_session, user_agent=USER_AGENT)
+        # CardDepot's Cloudflare blocks the default "HeadlessChrome" user agent.
+        # Stealth replaces it with a normal one matching the real Chromium version.
+        context = await browser.new_context(storage_state=gcx_session)
         tasks = [
             asyncio.ensure_future(
                 scrape_worker(context, task["url"], task["website"], delay=i*3)
