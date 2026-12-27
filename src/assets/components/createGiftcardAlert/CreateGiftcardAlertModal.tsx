@@ -39,7 +39,7 @@ function autoTriggerInputsChanged(alert: GiftCardAlert, payload: AlertFormData):
     alert.minCardValue !== payload.minCardValue ||
     alert.maxCardValue !== payload.maxCardValue ||
     (Object.keys(payload.platforms) as (keyof AlertFormData["platforms"])[]).some(
-      (p) => alert.platforms[p].active !== payload.platforms[p] || alert.urls[p] !== payload.urls[p]
+      (p) => (alert.platforms[p]?.active ?? false) !== payload.platforms[p] || (alert.urls[p] ?? "") !== payload.urls[p]
     )
   );
 }
@@ -66,8 +66,9 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
             gcx: editingAlert.platforms.gcx.active,
             cardcash: editingAlert.platforms.cardcash.active,
             carddepot: editingAlert.platforms.carddepot.active,
+            cardcenter: editingAlert.platforms.cardcenter?.active ?? false,
           },
-          urls: editingAlert.urls,
+          urls: { ...DEFAULT_FORM.urls, ...editingAlert.urls },
         }
       : DEFAULT_FORM
   );
@@ -104,11 +105,13 @@ const CreateGiftcardAlertModal = ({ onAddSuccess, onClose, editingAlert }: Creat
         gcx: b.urls.gcx ?? "",
         cardcash: b.urls.cardcash ?? "",
         carddepot: b.urls.carddepot ?? "",
+        cardcenter: b.urls.cardcenter ?? "",
       },
       platforms: {
         gcx: !!b.urls.gcx,
         cardcash: !!b.urls.cardcash,
         carddepot: !!b.urls.carddepot,
+        cardcenter: !!b.urls.cardcenter,
       },
     }));
     setQuery(b.displayName);

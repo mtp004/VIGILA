@@ -7,7 +7,7 @@ VIGILA is a full-stack alerting platform that watches the markets and the gift c
 ## What it does
 
 - **Stock volume alerts** — Track tickers and get notified when trading volume spikes relative to a 5-day rolling average (outlier-resistant, wider lookback window), paired with same-day price change.
-- **Gift card discount alerts** — Scrapes CardCash, CardDepot, and GCX for discounted gift cards matching a brand, discount %, and value range you set, and emails you when a new platform crosses your threshold.
+- **Gift card discount alerts** — Scrapes CardCash, CardDepot, CardCenter, and GCX for discounted gift cards matching a brand, discount %, and value range you set, and emails you when a new platform crosses your threshold.
 - **Position sizing tool** — A quantitative leverage calculator built on geometric Brownian motion (GBM) barrier-breach probability. Given a cash amount, a drawdown tolerance, and a confidence level, it solves for the maximum safe leverage on an index (e.g. SPY) using `scipy.optimize.brentq`, plus a secondary risk-reward-optimal leverage recommendation.
 - **Allowlisted signup** — New account creation is gated through a Firebase blocking function against a configurable allowlist.
 

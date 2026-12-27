@@ -7,18 +7,21 @@ from scraper_orchestrator import allowed_alert_urls
 def test_listing_links_kept_including_brands_not_in_catalog():
     urls = {"gcx": " https://gcx.app/buy-some-new-brand-gift-cards ",
             "cardcash": "https://www.cardcash.com/buy-gift-cards/discount-starbucks-cards/",
-            "carddepot": "https://carddepot.com/brands/discount-new-brand-gift-cards"}
+            "carddepot": "https://carddepot.com/brands/discount-new-brand-gift-cards",
+            "cardcenter": "https://cardcenter.cc/shop/gift-cards/new-brand"}
     assert allowed_alert_urls(urls) == {
         "gcx": "https://gcx.app/buy-some-new-brand-gift-cards",
         "cardcash": "https://www.cardcash.com/buy-gift-cards/discount-starbucks-cards/",
         "carddepot": "https://carddepot.com/brands/discount-new-brand-gift-cards",
+        "cardcenter": "https://cardcenter.cc/shop/gift-cards/new-brand",
     }
 
 
 def test_other_sites_dropped():
     urls = {"gcx": "https://evil.com/?gcx.app/buy-",
             "cardcash": "https://www.cardcash.com.evil.com/buy-gift-cards/x",
-            "carddepot": "http://169.254.169.254/computeMetadata/v1/"}
+            "carddepot": "http://169.254.169.254/computeMetadata/v1/",
+            "cardcenter": "https://cardcenter.cc.evil.com/shop/gift-cards/x"}
     assert allowed_alert_urls(urls) == {}
     assert allowed_alert_urls({"gcx": "https://gcx.app.evil.com/buy-x"}) == {}
     assert allowed_alert_urls({"gcx": "https://gcx.app@evil.com/buy-x"}) == {}

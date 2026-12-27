@@ -33,6 +33,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   gcx: "GCX",
   cardcash: "CardCash",
   carddepot: "CardDepot",
+  cardcenter: "CardCenter",
 };
 
 interface PlatformBadgeProps {
@@ -288,7 +289,7 @@ const GiftcardAlertCard = ({ alert, patience, onToggle, onEdit, onDelete, tourTa
               enabled={val.active}
               satisfied={satisfiedSet.has(platformId)}
               highestDiscount={val.highest_discount}
-              url={alert.urls[platformId as keyof typeof alert.urls]}
+              url={alert.urls[platformId as keyof typeof alert.urls] ?? ""}
             />
           ))}
 

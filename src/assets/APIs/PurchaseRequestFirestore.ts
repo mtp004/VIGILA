@@ -24,7 +24,7 @@ export const MAX_REQUEST_QUANTITY = 10;
 export type RequestStatus = "open" | "fulfilled" | "declined";
 
 // The site the user wants the cards bought on
-export type OrderPlatform = "gcx" | "cardcash" | "carddepot";
+export type OrderPlatform = "gcx" | "cardcash" | "carddepot" | "cardcenter";
 
 export interface BoughtCard {
   code: string;

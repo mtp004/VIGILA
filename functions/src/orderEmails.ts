@@ -33,6 +33,7 @@ const escapeHtml = (s: string) =>
 
 const PLATFORM_LABELS: Record<string, string> = {
   gcx: "GCX", cardcash: "CardCash", carddepot: "CardDepot",
+  cardcenter: "CardCenter",
 };
 
 const summary = (o: Order) =>

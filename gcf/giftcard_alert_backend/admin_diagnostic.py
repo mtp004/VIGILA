@@ -7,6 +7,7 @@ PLATFORMS = [
     "gcx",
     "cardcash",
     "carddepot",
+    "cardcenter",
 ]
 
 def count_platform_results(scraped_results: list) -> dict:

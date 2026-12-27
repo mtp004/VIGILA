@@ -29,7 +29,8 @@ trap 'rm -rf "$BUILD"' EXIT
 # Assemble the source: this function's files + the shared scraper modules
 cp "$HERE/main.py" "$HERE/requirements.txt" "$BUILD/"
 cp "$SHARED"/scraper_orchestrator.py "$SHARED"/cardcash_scraper.py \
-   "$SHARED"/carddepot_scraper.py "$SHARED"/gcx_scraper.py "$SHARED"/firebase_db.py "$BUILD/"
+   "$SHARED"/carddepot_scraper.py "$SHARED"/gcx_scraper.py "$SHARED"/cardcenter_scraper.py \
+   "$SHARED"/firebase_db.py "$BUILD/"
 
 # --no-allow-unauthenticated changes access, so code-only leaves it out and the
 # worker keeps its current access

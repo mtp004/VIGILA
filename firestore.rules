@@ -69,7 +69,7 @@ service cloud.firestore {
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time
         && request.resource.data.brandId is string
-        && request.resource.data.platform in ['gcx', 'cardcash', 'carddepot']
+        && request.resource.data.platform in ['gcx', 'cardcash', 'carddepot', 'cardcenter']
         // The brand must be in the catalog and sold on the chosen site
         && soldOn(request.resource.data)
         && request.resource.data.faceValue is number && request.resource.data.faceValue > 0

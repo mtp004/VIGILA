@@ -19,6 +19,8 @@ try:
     from gcx_scraper import is_out_of_stock as gcx_out_of_stock
     from cardcash_scraper import parse_html_discounts as parse_cardcash
     from cardcash_scraper import is_out_of_stock as cardcash_out_of_stock
+    from cardcenter_scraper import parse_html_discounts as parse_cardcenter
+    from cardcenter_scraper import is_out_of_stock as cardcenter_out_of_stock
 except ImportError as e:
     print(f"[-] Module loading error: Ensure scraper scripts are in this directory. Details: {e}")
     sys.exit(1)
@@ -40,6 +42,7 @@ def detect_website(url: str) -> str:
     if "carddepot.com" in url_lower: return "carddepot"
     if "gcx.app" in url_lower:       return "gcx"
     if "cardcash.com" in url_lower:  return "cardcash"
+    if "cardcenter.cc" in url_lower: return "cardcenter"
     return "unknown"
 
 
@@ -49,6 +52,7 @@ ALERT_URL_PREFIXES = {
     "gcx": "https://gcx.app/buy-",
     "cardcash": "https://www.cardcash.com/buy-gift-cards/",
     "carddepot": "https://carddepot.com/brands/",
+    "cardcenter": "https://cardcenter.cc/shop/gift-cards/",
 }
 
 
@@ -108,6 +112,8 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
                 discounts = parse_gcx(html)
             elif website == "cardcash":
                 discounts = parse_cardcash(html)
+            elif website == "cardcenter":
+                discounts = parse_cardcenter(html)
             else:
                 discounts = []
 
@@ -116,7 +122,7 @@ async def scrape_worker(context, url: str, website: str, delay: float, max_attem
 
             # A sold-out brand is a real answer, not a failed load: no retries
             out_of_stock = {"carddepot": carddepot_out_of_stock, "gcx": gcx_out_of_stock,
-                            "cardcash": cardcash_out_of_stock}.get(website)
+                            "cardcash": cardcash_out_of_stock, "cardcenter": cardcenter_out_of_stock}.get(website)
             if out_of_stock and out_of_stock(html):
                 print(f"[+] Out of stock: [{website.upper()}] {url}")
                 return {"url": url, "website": website, "discounts": [], "out_of_stock": True}
@@ -134,7 +140,7 @@ async def scrape_locally(url_list: list[str], db=None, save_session: bool = True
     Scrape links in this process, without the remote worker.
 
     Args:
-        url_list: GCX, CardCash or CardDepot listing links.
+        url_list: GCX, CardCash, CardDepot or CardCenter listing links.
         db: Firestore client used to load the GCX session. None scrapes signed out.
         save_session: Write the refreshed GCX session back to Firestore. Pass False in tests and the scrape worker.
 

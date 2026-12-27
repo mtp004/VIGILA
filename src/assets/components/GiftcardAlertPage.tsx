@@ -10,7 +10,7 @@ import Tour, { TourButton, useFirstVisitTour, type TourStep } from "./Tour";
 const tourSteps = (alertLimit: number): TourStep[] => [
   {
     title: "Welcome to gift card alerts",
-    body: "Vigila checks GCX, CardCash and CardDepot for you and emails you when a brand's gift cards hit the discount you want.",
+    body: "Vigila checks GCX, CardCash, CardDepot and CardCenter for you and emails you when a brand's gift cards hit the discount you want.",
   },
   {
     target: "new-alert",

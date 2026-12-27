@@ -164,7 +164,7 @@ async def trigger_giftcard_alerts():
             if not user_ref:
                 continue
 
-            # Users write their own links, so only listing pages on the three sites get scraped
+            # Users write their own links, so only listing pages on the four sites get scraped
             data["urls"] = allowed_alert_urls(data.get("urls"))
             if not data["urls"]:
                 print(f"[SKIP] Alert {doc.id} has no allowed links")

@@ -42,11 +42,13 @@ export interface GiftCardAlert {
   isActive: boolean;
   lastCheckedAt: Timestamp | null;
   createdAt: Timestamp;
-  urls: { gcx: string; cardcash: string; carddepot: string };
+  // cardcenter is missing on alerts saved before it was added
+  urls: { gcx: string; cardcash: string; carddepot: string; cardcenter?: string };
   platforms: {
     gcx: { active: boolean; highest_discount?: number };
     cardcash: { active: boolean; highest_discount?: number };
     carddepot: { active: boolean; highest_discount?: number };
+    cardcenter?: { active: boolean; highest_discount?: number };
   };
   satisfied_by: string[];
   // Written by the scraper's recompute; minDiscountPercent stays the manual trigger
@@ -64,8 +66,8 @@ export interface AlertFormData {
   minCardValue: number;
   maxCardValue: number;
   minDiscountPercent: number;
-  platforms: { gcx: boolean; cardcash: boolean; carddepot: boolean };
-  urls: { gcx: string; cardcash: string; carddepot: string };
+  platforms: { gcx: boolean; cardcash: boolean; carddepot: boolean; cardcenter: boolean };
+  urls: { gcx: string; cardcash: string; carddepot: string; cardcenter: string };
 }
 
 function alertsRef(userId: string) {
@@ -90,6 +92,7 @@ export const createAlert = async (data: AlertFormData): Promise<string> => {
       gcx: { active: data.platforms.gcx },
       cardcash: { active: data.platforms.cardcash },
       carddepot: { active: data.platforms.carddepot },
+      cardcenter: { active: data.platforms.cardcenter },
     },
     isActive: true,
     satisfied_by: [],
@@ -118,6 +121,7 @@ export const updateAlert = async (
     payload["platforms.gcx.active"] = data.platforms.gcx;
     payload["platforms.cardcash.active"] = data.platforms.cardcash;
     payload["platforms.carddepot.active"] = data.platforms.carddepot;
+    payload["platforms.cardcenter.active"] = data.platforms.cardcenter;
   }
   payload.satisfied_by = [];
   payload.lastCheckedAt = null;
@@ -176,6 +180,7 @@ export interface BrandMap {
     gcx: string | null;
     carddepot: string | null;
     cardcash: string | null;
+    cardcenter?: string | null; // missing on brands not updated yet
   }
 }
 
