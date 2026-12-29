@@ -26,6 +26,6 @@ jobs:
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
 
-      # CardDepot is paused in main.py (PAUSED_SITES); drop "and not carddepot" when it's back
+      # CardDepot and CardCash are paused in main.py (PAUSED_SITES); drop their "and not ..." when they're back
       - name: Run live tests
-        run: python -m pytest -m "live and not gcx and not carddepot"
+        run: python -m pytest -m "live and not gcx and not carddepot and not cardcash"

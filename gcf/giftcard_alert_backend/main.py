@@ -113,7 +113,7 @@ def created_at(alert: dict) -> datetime:
     value = alert.get("createdAt")
     return value if isinstance(value, datetime) else datetime.max.replace(tzinfo=timezone.utc)
 
-PAUSED_SITES = {"carddepot"}
+PAUSED_SITES = {"carddepot", "cardcash"}
 
 
 def urls_to_scrape(brand_user_alerts: dict) -> list[str]:
@@ -232,7 +232,7 @@ async def trigger_giftcard_alerts():
                     previously_satisfied = set(alert_data.get("satisfied_by", []))
 
                     triggered_cards = []
-                    satisfied_platforms = set()
+                    satisfied_platforms = previously_satisfied & PAUSED_SITES  # paused sites keep their last result
 
                     highest_discounts_this_alert = {}
                     for platform_name, url in alert_data.get("urls", {}).items():
@@ -259,7 +259,7 @@ async def trigger_giftcard_alerts():
                         "satisfied_by": list(satisfied_platforms)
                     }
                     for platform_name, url in alert_data.get("urls", {}).items():
-                        if not url:
+                        if not url or platform_name in PAUSED_SITES:
                             continue
                         website = platform_name
                         update_payload[f"platforms.{website}.highest_discount"] = highest_discounts_this_alert.get(website)
