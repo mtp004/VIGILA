@@ -200,8 +200,7 @@ async def trigger_giftcard_alerts():
         platform_results = count_platform_results(scraped_results)
         url_results = {}
         for res in scraped_results:
-            url_results[res["url"]] = {"website": res["website"], "discounts": res["discounts"],
-                                       "failed": not res["discounts"] and not res.get("out_of_stock")}
+            url_results[res["url"]] = {"website": res["website"], "discounts": res["discounts"]}
             print(f"[SCRAPED] {res['website']}: {len(res['discounts'])} cards, {res['url']}")
 
         # If patience can't be read, alerts fall back to manual triggers
@@ -233,10 +232,7 @@ async def trigger_giftcard_alerts():
                     previously_satisfied = set(alert_data.get("satisfied_by", []))
 
                     triggered_cards = []
-                    # Paused sites and failed scrapes keep their last result
-                    unchecked_sites = PAUSED_SITES | {site for site, url in alert_data.get("urls", {}).items()
-                                                      if url_results.get(url, {}).get("failed")}
-                    satisfied_platforms = previously_satisfied & unchecked_sites
+                    satisfied_platforms = previously_satisfied & PAUSED_SITES  # paused sites keep their last result
 
                     highest_discounts_this_alert = {}
                     for platform_name, url in alert_data.get("urls", {}).items():
@@ -263,7 +259,7 @@ async def trigger_giftcard_alerts():
                         "satisfied_by": list(satisfied_platforms)
                     }
                     for platform_name, url in alert_data.get("urls", {}).items():
-                        if not url or platform_name in unchecked_sites:
+                        if not url or platform_name in PAUSED_SITES:
                             continue
                         website = platform_name
                         update_payload[f"platforms.{website}.highest_discount"] = highest_discounts_this_alert.get(website)
