@@ -66,11 +66,18 @@ async def fetch_page(url: str, context) -> str:
 
     Returns:
         The page's HTML.
+
+    Raises:
+        RuntimeError: If CardCash's inventory didn't load. Its page then says "Out of Stock" even when it isn't.
     """
     page = await context.new_page()
+    inventory_loaded = []
+    page.on("response", lambda r: inventory_loaded.append(r.url) if r.ok and r.url.endswith("/inventory") else None)
     try:
         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
         await page.wait_for_timeout(30000)
+        if detect_website(url) == "cardcash" and not inventory_loaded:
+            raise RuntimeError("CardCash's inventory didn't load")
         return await page.content()
     finally:
         await page.close()
