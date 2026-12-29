@@ -4,6 +4,7 @@ import os
 import json
 import asyncio
 import subprocess
+from functools import partial
 
 
 def notify(text: str) -> None:
@@ -15,7 +16,7 @@ def gcloud(*args: str) -> str:
                           check=True, capture_output=True, text=True).stdout.strip()
 
 
-notify("Running for about 5 minutes. Keep the lid open.")
+notify("Running for about 7 minutes. Keep the lid open.")
 try:
     # Same settings Cloud Run has. The email login is fetched each run, never saved here.
     os.environ["GOOGLE_CLOUD_PROJECT"] = "vigila-d6c82"
@@ -29,6 +30,8 @@ try:
 
     main.PAUSED_SITES = {"gcx", "cardcenter"}  # the cloud run checks these
     scraper_orchestrator.load_gcx_session = lambda db: None  # only the cloud run may refresh the GCX login
+    # One more try than the cloud's 3, since a failed page isn't checked again until tomorrow
+    scraper_orchestrator.scrape_worker = partial(scraper_orchestrator.scrape_worker, max_attempts=4)
 
     result = asyncio.run(main.trigger_giftcard_alerts())
     print(result)
