@@ -36,4 +36,4 @@ cat > "$PLIST" <<XML
 XML
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "Installed. Runs daily at 11am; log: ~/Library/Logs/vigila-giftcard.log"
+echo "Installed. Runs daily at 11am; logs: giftcard-local-worker in Cloud Logging, or ~/Library/Logs/vigila-giftcard.log if that fails"

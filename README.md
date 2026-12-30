@@ -98,7 +98,8 @@ gcloud auth application-default login   # first time only
 bash gcf/giftcard_local_worker/install.sh
 ```
 
-The schedule and log location are set in `install.sh`.
+Logs go to Cloud Logging as `giftcard-local-worker`, or to a local file if that fails. The schedule and
+that file's location are set in `install.sh`.
 
 ### Environment variables
 
