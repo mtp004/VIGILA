@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Installs the daily Mac run (11am). Run again after changing the scraper:
+# Installs the daily local run (11am). Run again after changing the scraper:
 #   bash gcf/giftcard_local_worker/install.sh
-# Copied out of the repo because macOS blocks background jobs from the Desktop.
+# Copied out of the repo because background jobs can't read the Desktop.
 # Turn off: launchctl bootout gui/$(id -u)/com.vigila.giftcard-local-worker
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,7 +16,7 @@ cp ../giftcard_alert_backend/*.py run.py "$APP/"
 "$APP/venv/bin/pip" install -q -r ../giftcard_alert_backend/requirements.txt
 "$APP/venv/bin/playwright" install chromium
 
-# caffeinate keeps the Mac awake until the run ends. The cloud runs on even hours, so 11 avoids overlap.
+# Stays awake until the run ends. The cloud runs on even hours, so 11 avoids overlap.
 cat > "$PLIST" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
