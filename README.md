@@ -23,10 +23,12 @@ VIGILA is a full-stack alerting platform that watches the markets and the gift c
 **Backend**
 
 - Python Cloud Functions / Cloud Run services:
-  - `gcf/stock_analysis_backend` — GBM-based position sizing endpoint (`scipy`, `numpy`, `yfinance`)
+  - `gcf/position_analysis_backend` — GBM-based position sizing endpoint (`scipy`, `numpy`, `yfinance`)
   - `gcf/giftcard_alert_backend` — FastAPI + Playwright scraper orchestrator, containerized and deployed to Cloud Run
-  - `gcf/main.py` — scheduled volume alert checker (queries Firestore, pulls data via `yfinance`, emails users)
-- Firebase Cloud Functions (TypeScript) — `functions/` handles the pre-signup allowlist check
+  - `gcf/giftcard_scrape_worker` — second scraper that takes half the brands
+  - `gcf/giftcard_local_worker` — daily local run for the sites the cloud scraper skips
+  - `gcf/volume_alert_backend` and `gcf/volume_profile_backend` — scheduled volume and volume profile alert checkers
+- Firebase Cloud Functions (TypeScript) — `functions/` handles the pre-signup allowlist check, order emails, and syncing the gift card schedule
 - Firestore as the primary datastore, with per-user subcollections for `volume_alerts` and `giftcard_alerts`
 - Cloud Scheduler (OIDC-authenticated) triggers the periodic alert checks
 - Gmail SMTP for email delivery
@@ -39,11 +41,16 @@ VIGILA/
 │   ├── assets/components/        # Pages & UI (Dashboard, StockAlertPage, GiftcardAlertPage, modals, etc.)
 │   ├── assets/APIs/               # Firestore/ticker-search client wrappers
 │   └── hooks/                     # Custom React hooks
-├── functions/                    # Firebase Cloud Functions (TS) — signup allowlist
+├── functions/                    # Firebase Cloud Functions (TS) — signup allowlist, order emails, schedule sync
 ├── gcf/
-│   ├── main.py                    # Scheduled volume alert checker
-│   ├── stock_analysis_backend/    # GBM position sizing HTTP function
-│   └── giftcard_alert_backend/    # Gift card scraper (FastAPI + Playwright, Cloud Run)
+│   ├── giftcard_alert_backend/    # Gift card scraper (FastAPI + Playwright, Cloud Run)
+│   ├── giftcard_scrape_worker/    # Second scraper, takes half the brands
+│   ├── giftcard_local_worker/     # Daily local run for some gift card sites
+│   ├── volume_alert_backend/      # Scheduled volume alert checker
+│   ├── volume_profile_backend/    # Scheduled volume profile alert checker
+│   ├── position_analysis_backend/ # GBM position sizing HTTP function
+│   ├── shared/                    # Files copied into the backends by sync_shared.sh
+│   └── deploy.sh                  # Deploys the Python backends
 └── firebase.json                 # Hosting & functions config
 ```
 
@@ -69,7 +76,7 @@ npm run build
 Each backend under `gcf/` has its own `requirements.txt`:
 
 ```bash
-cd gcf/stock_analysis_backend   # or giftcard_alert_backend
+cd gcf/position_analysis_backend   # or giftcard_alert_backend
 pip install -r requirements.txt
 ```
 
@@ -80,14 +87,24 @@ cd gcf/giftcard_alert_backend
 docker build -t giftcard-alert-backend .
 ```
 
+### Daily local run
+
+Sites in the cloud scraper's `PAUSED_SITES` are checked once a day from a local machine instead. It runs
+the same scraper code and saves to the same database. To install it, or to update it after changing the
+scraper code:
+
+```bash
+gcloud auth application-default login   # first time only
+bash gcf/giftcard_local_worker/install.sh
+```
+
+The schedule and log location are set in `install.sh`.
+
 ### Environment variables
 
-The email-sending functions expect:
-
-```
-SENDER_EMAIL=your-gmail-address
-GMAIL_APP_PASSWORD=your-gmail-app-password
-```
+- **`SENDER_EMAIL`**: the Gmail address that sends the emails. Set it in `functions/.env` and `gcf/.env.yaml`.
+- **`SCRAPE_WORKER_URL`**: the scrape worker's address. Set it in `gcf/.env.yaml`.
+- **`GMAIL_APP_PASSWORD`**: the Gmail app password. Keep it in Secret Manager, never in a file.
 
 ## Deployment
 
@@ -97,4 +114,6 @@ GMAIL_APP_PASSWORD=your-gmail-app-password
   `gcf/shared/gmail.py` into each backend, and passes the Gmail secret and every variable in
   `gcf/.env.yaml` (`SENDER_EMAIL` and `SCRAPE_WORKER_URL`). Variables not in that file are removed.
   GitHub's scraper deploys don't have the file, so they keep the current ones.
+- **Automatic:** pushing changes in `gcf/giftcard_alert_backend` or `gcf/giftcard_scrape_worker` to `main`
+  runs the gift card tests on GitHub, then deploys both if they pass.
 - **Position sizing:** deploy via `gcloud functions deploy`
