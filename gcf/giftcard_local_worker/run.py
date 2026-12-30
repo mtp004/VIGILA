@@ -1,29 +1,33 @@
-"""Runs the giftcard-scraper from this Mac for the sites that block the cloud one.
-install.sh copies this next to the giftcard_alert_backend code and schedules it daily."""
 import os
-import json
+import base64
 import asyncio
 import subprocess
 from functools import partial
+
+import google.auth
+from google.auth.transport.requests import AuthorizedSession
 
 
 def notify(text: str) -> None:
     subprocess.run(["osascript", "-e", f'display notification "{text}" with title "Vigila gift card check"'])
 
 
-def gcloud(*args: str) -> str:
-    return subprocess.run(["gcloud", *args, "--project=vigila-d6c82"],
-                          check=True, capture_output=True, text=True).stdout.strip()
+def google_get(url: str) -> dict:
+    credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    response = AuthorizedSession(credentials).get(url)
+    response.raise_for_status()
+    return response.json()
 
 
 notify("Running for about 7 minutes. Keep the lid open.")
 try:
     # Same settings Cloud Run has. The email login is fetched each run, never saved here.
     os.environ["GOOGLE_CLOUD_PROJECT"] = "vigila-d6c82"
-    service = json.loads(gcloud("run", "services", "describe", "giftcard-scraper", "--region=us-central1", "--format=json"))
-    cloud_env = {e["name"]: e.get("value") for e in service["spec"]["template"]["spec"]["containers"][0]["env"]}
+    service = google_get("https://run.googleapis.com/v2/projects/vigila-d6c82/locations/us-central1/services/giftcard-scraper")
+    cloud_env = {e["name"]: e.get("value") for e in service["template"]["containers"][0]["env"]}
     os.environ["SENDER_EMAIL"] = cloud_env["SENDER_EMAIL"]
-    os.environ["GMAIL_APP_PASSWORD"] = gcloud("secrets", "versions", "access", "latest", "--secret=GMAIL_APP_PASSWORD")
+    secret = google_get("https://secretmanager.googleapis.com/v1/projects/vigila-d6c82/secrets/GMAIL_APP_PASSWORD/versions/latest:access")
+    os.environ["GMAIL_APP_PASSWORD"] = base64.b64decode(secret["payload"]["data"]).decode()
 
     import main
     import scraper_orchestrator
