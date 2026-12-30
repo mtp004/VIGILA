@@ -94,5 +94,7 @@ GMAIL_APP_PASSWORD=your-gmail-app-password
 - **Frontend:** `firebase deploy --only hosting`
 - **Firebase Functions:** `firebase deploy --only functions`
 - **Python backends:** `bash gcf/deploy.sh scraper|worker|volume|volume-profile|all`. It copies
-  `gcf/shared/gmail.py` into each backend and passes the Gmail secret.
+  `gcf/shared/gmail.py` into each backend, and passes the Gmail secret and every variable in
+  `gcf/.env.yaml` (`SENDER_EMAIL` and `SCRAPE_WORKER_URL`). Variables not in that file are removed.
+  GitHub's scraper deploys don't have the file, so they keep the current ones.
 - **Position sizing:** deploy via `gcloud functions deploy`
